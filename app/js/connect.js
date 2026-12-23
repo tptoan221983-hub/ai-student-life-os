@@ -2,6 +2,7 @@
 import { html, Btn, Icon, Dialog, Input, Seg, Check, Chip, Loading, useState, useEffect, useRef, openModal, toast, fail, cx } from "./ui.js";
 import { use, get, add, put, patch, del, MAX_FILE } from "./store.js";
 import { settings, saveSettings, courses, course, tasks, events, profile } from "./data.js";
+import { TASK_EST } from "./logic/planner.js";
 import { occurrences } from "./logic/schedule.js";
 import { gmailQuery, threadsOf, bodyOf, mailItems } from "./logic/mail.js";
 import { readMails, aiError, logDecision } from "./agents.js";
@@ -83,7 +84,7 @@ export function MailDialog({ close }) {
     try {
       for (const r of on) {
         const c = course(r.courseId), title = r.title.trim();
-        if (r.kind === "task") { if (r.old?.id) { const o = get("tasks", r.old.id); patch("tasks", o.id, { due: r.date, dueTime: r.time || o.dueTime || "23:59" }); undo.push(() => put("tasks", o)); } else { const id = uid(); add("tasks", { id, title, desc: cut(`${r.quote}\n(Thư: ${r.mail?.subject || ""})`, 500), type: r.type || "hw", courseId: r.courseId || "", due: r.date, dueTime: r.time || "23:59", pri: 2, status: "todo", est: 90, docs: [], members: [], projectId: "", createdAt: Date.now(), doneAt: null, source: "gmail" }); undo.push(() => del("tasks", id)); } }
+        if (r.kind === "task") { if (r.old?.id) { const o = get("tasks", r.old.id); patch("tasks", o.id, { due: r.date, dueTime: r.time || o.dueTime || "23:59" }); undo.push(() => put("tasks", o)); } else { const id = uid(); add("tasks", { id, title, desc: cut(`${r.quote}\n(Thư: ${r.mail?.subject || ""})`, 500), type: r.type || "hw", courseId: r.courseId || "", due: r.date, dueTime: r.time || "23:59", pri: 2, status: "todo", est: TASK_EST[r.type || "hw"] ?? 90, docs: [], members: [], projectId: "", createdAt: Date.now(), doneAt: null, source: "gmail" }); undo.push(() => del("tasks", id)); } }
         else if (r.kind === "final") { const o = get("courses", c.id); patch("courses", c.id, { examDate: r.date, ...(r.time ? { examTime: r.time } : {}), ...(r.room ? { examRoom: r.room } : {}) }); undo.push(() => put("courses", o)); }
         else if (r.kind === "exam") { const id = uid(); add("timetables", { id, kind: "exam", title, courseId: r.courseId || null, room: r.room || "", teacher: "", note: r.quote, start: r.time || "07:00", end: r.end || hm(Math.min(1439, (r.time ? +r.time.slice(0, 2) * 60 + +r.time.slice(3) : 420) + 60)), wage: null, source: "gmail", date: r.date }); undo.push(() => del("timetables", id)); }
         else {

@@ -1,5 +1,5 @@
 // Đồng hồ Pomodoro chạy xuyên trang, nhớ trạng thái khi tải lại.
-import { logStudy, settings, systemNoti } from "./data.js";
+import { logStudy, settings, pushNoti } from "./data.js";
 import { toast } from "./ui.js";
 import { S } from "./store.js";
 import { ymd } from "./util.js";
@@ -20,7 +20,7 @@ export function pause() { if (!T.on) return; T = { ...T, acc: worked(), left: le
 function flush(at = Date.now()) { const m = Math.round(worked() / 60000), d = new Date(at); if (m >= 1 && !!T.demo === (S.mode === "demo")) logStudy({ min: m, kind: "focus", date: ymd(d), at: d.getHours() * 60 + d.getMinutes(), ...(T.ctx || {}) }); T.acc = 0; if (T.on) T.from = Date.now(); return m; }
 export function stop() { const at = T.on ? Math.min(Date.now(), T.end) : Date.now(); if (T.on) T = { ...T, acc: worked(), on: false }; const m = flush(at); T = { ...blank }; save(); return m; }
 export function skip() { if (T.phase === "work") { T.acc = worked(); T.on = false; flush(); } T = { ...T, phase: T.phase === "work" ? "rest" : "work", on: false, left: null, acc: 0 }; save(); }
-setInterval(async () => {
+setInterval(() => {
   if (S.mode === "boot") return;
   if (T.on && Date.now() >= T.end) {
     // Mở hai thẻ cùng lúc: thẻ kia đã ghi rồi thì chỉ lấy trạng thái mới, không ghi thêm lần nữa.
@@ -28,7 +28,7 @@ setInterval(async () => {
     const was = T.phase; if (was === "work") { const at = T.end; T.acc = worked(); T.on = false; flush(at); }
     T = { ...T, phase: was === "work" ? "rest" : "work", n: T.n + (was === "work" ? 1 : 0), on: false, left: null, acc: 0 }; save();
     const t = was === "work" ? `Hết ${settings().pomo.work} phút tập trung. Nghỉ ${settings().pomo.rest} phút.` : "Hết giờ nghỉ. Quay lại học thôi."; toast(t, { ms: 9000 });
-    const s = await systemNoti(); if (s.state === "granted") s.d.notification.show({ body: t }).catch(() => {});
+    pushNoti({ title: was === "work" ? "Hết giờ tập trung" : "Hết giờ nghỉ", body: was === "work" ? `Nghỉ ${settings().pomo.rest} phút.` : "Quay lại học thôi.", key: "pomo", to: T.ctx?.sessionId ? `session-${T.ctx.sessionId}` : "home" });
   } else if (T.on) subs.forEach((f) => f());
 }, 1000);
 addEventListener("storage", (e) => { if (e.key === K) { T = kept() || { ...blank }; subs.forEach((f) => f()); } });

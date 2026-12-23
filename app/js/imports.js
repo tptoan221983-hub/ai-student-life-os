@@ -1,13 +1,14 @@
 // Nhập dữ liệu có sẵn: bảng điểm và tệp lịch. Luôn hiện bảng để soát, chỉ ghi khi sinh viên bấm lưu.
 import { html, Btn, Icon, Dialog, Area, Check, useState, useRef, useMemo, toast, fail, cx, ask, openModal } from "./ui.js";
 import { list, add, put, patch, del, get } from "./store.js";
-import { courses, semesters, semester, scheme, settings, saveSettings, TASK, events, tasks, agenda, sessions, titleOf } from "./data.js";
+import { courses, semesters, semester, scheme, settings, saveSettings, TASK, events, tasks, agenda, active, titleOf } from "./data.js";
 import { readTranscript, aiError, canSeeImages, logDecision } from "./agents.js";
 import { readFile, openPdf, pageCanvas, toJpeg, EXT, typed } from "./ingest.js";
 import { parseTable, tidyRows, matchRows, semOf, semKey, semName, semOrder, totals } from "./logic/transcript.js";
 import { parseIcs, icsItems } from "./logic/ics.js";
 import { courseResult, cumulative, convert } from "./logic/gpa.js";
 import { overlap } from "./logic/schedule.js";
+import { TASK_EST } from "./logic/planner.js";
 import { uid, today, addDays, dmy, dm, relDay, hm, num, vn, parseNum, cut, DOW_S } from "./util.js";
 import { BusyDialog } from "./flex.js";
 
@@ -100,12 +101,12 @@ export function ImportIcs({ close }) {
     try {
       for (const r of on) {
         if (r.old) { const old = get("tasks", r.old.id); if (!old) continue; patch("tasks", old.id, { due: r.date, dueTime: r.time, ics: r.uid || null }); undo.push(() => put("tasks", old)); }
-        else if (r.group === "task") { const id = uid(); add("tasks", { id, title: r.title.trim() || "Việc không tên", desc: r.desc, type: r.type, courseId: r.courseId || "", due: r.date, dueTime: r.time, pri: 2, status: "todo", est: 90, docs: [], members: [], projectId: "", createdAt: Date.now(), doneAt: null, ics: r.uid || null, source: "ics" }); undo.push(() => del("tasks", id)); }
+        else if (r.group === "task") { const id = uid(); add("tasks", { id, title: r.title.trim() || "Việc không tên", desc: r.desc, type: r.type, courseId: r.courseId || "", due: r.date, dueTime: r.time, pri: 2, status: "todo", est: TASK_EST[r.type] ?? 90, docs: [], members: [], projectId: "", createdAt: Date.now(), doneAt: null, ics: r.uid || null, source: "ics" }); undo.push(() => del("tasks", id)); }
         else { const e = { id: uid(), kind: r.kind, title: r.title.trim() || "Lịch không tên", courseId: r.courseId || null, room: r.room, teacher: "", note: cut(r.desc, 300), start: r.start, end: r.end, wage: null, source: "ics", ics: r.uid || null, ...(r.rule && r.kind !== "exam" ? { rule: r.rule, skip: r.skipDates, moves: {} } : { date: r.date }) }; add("timetables", e); evs.push(e); undo.push(() => del("timetables", e.id)); }
       }
       const nt = on.filter((r) => r.group === "task" && !r.old).length, ch = on.filter((r) => r.old).length; logDecision("schedule", "Sinh viên nhập tệp lịch", `${nt} hạn mới, ${ch} hạn đổi, ${evs.length} lịch`);
       close(true); toast(["Đã lưu", [nt && `${nt} hạn nộp`, ch && `${ch} hạn đổi ngày`, evs.length && `${evs.length} lịch`].filter(Boolean).join(", ")].join(" "), { action: "Hoàn tác", run: () => undo.forEach((f) => f()), ms: 12000 });
-      if (evs.length) { const ids = new Set(evs.map((e) => e.id)), its = agenda(today(), addDays(today(), 45)).filter((x) => ids.has(x.eid)), hit = sessions().filter((s) => s.status === "planned" && s.date >= today() && its.some((x) => overlap(x, s))); if (hit.length && (await ask({ title: `${hit.length} buổi tự học bị trùng giờ`, body: `Lịch vừa nhập đè lên ${hit.slice(0, 3).map((s) => `${titleOf(s)} (${relDay(s.date)} ${hm(s.start)})`).join("; ")}${hit.length > 3 ? "…" : ""}. Xem lịch mới cho các buổi này?`, ok: "Xem lịch mới" }))) openModal(BusyDialog, { ids: hit.map((s) => s.id) }); }
+      if (evs.length) { const ids = new Set(evs.map((e) => e.id)), its = agenda(today(), addDays(today(), 45)).filter((x) => ids.has(x.eid)), hit = active().filter((s) => s.status === "planned" && s.date >= today() && its.some((x) => overlap(x, s))); if (hit.length && (await ask({ title: `${hit.length} buổi tự học bị trùng giờ`, body: `Lịch vừa nhập đè lên ${hit.slice(0, 3).map((s) => `${titleOf(s)} (${relDay(s.date)} ${hm(s.start)})`).join("; ")}${hit.length > 3 ? "…" : ""}. Xem lịch mới cho các buổi này?`, ok: "Xem lịch mới" }))) openModal(BusyDialog, { ids: hit.map((s) => s.id) }); }
     } catch (e) { fail(e, "Chưa lưu hết"); setBusy(false); }
   };
   const cs = courses(), Sel = ({ r }) => html`<select class="in sm" style="width:auto;max-width:190px" aria-label="Môn" onChange=${(e) => set(r.id, { courseId: e.target.value })}><option value="">Không gắn môn</option>${cs.map((c) => html`<option value=${c.id} selected=${c.id === r.courseId}>${c.name}</option>`)}</select>`;

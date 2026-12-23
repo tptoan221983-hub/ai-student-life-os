@@ -1,24 +1,25 @@
 import { html, Card, Btn, Empty, useState, useRef, useEffect, Loading, HBars, Columns, Line, Md, Chip, openModal, Seg } from "../ui.js";
 import { ready, list } from "../store.js";
 import { Page } from "../shell.js";
-import { CORE, courses, sessions, logs, tasks, chapters, progress, progOf, semesters, scheme, stateText, week } from "../data.js";
+import { CORE, courses, counted, logs, tasks, openTasks, chapters, progress, progOf, semesters, scheme, stateText, week, lagOf } from "../data.js";
 import { today, addDays, weekStart, dm, dur, sum, num, by, diffDays } from "../util.js";
-import { planRate, lag, weakTopics } from "../logic/stats.js";
+import { planRate, weakTopics } from "../logic/stats.js";
 import { gpaOf } from "../logic/gpa.js";
 import { analyze, aiError } from "../agents.js";
 import { WeekReview } from "./plan.js";
-import { Rhythm } from "../rhythm.js";
+import { Rhythm, History } from "../rhythm.js";
 
 export default function Stats() {
   const [r, setR] = useState("30"), [tx, setTx] = useState(""), [st, setSt] = useState(""), ctl = useRef(); useEffect(() => () => ctl.current?.abort(), []);
   if (!ready(...CORE, "exam_attempts")) return html`<${Page} title="Thống kê"><${Loading} /><//>`;
-  const t = today(), from = r === "all" ? "0000" : addDays(t, -r), lg = logs().filter((l) => l.date >= from), cs = courses(), pr = planRate(sessions(), t), at = list("exam_attempts").filter((a) => a.done).sort(by((a) => a.at)), sc = scheme(), wk = Array.from({ length: 8 }, (_, i) => week(addDays(weekStart(t), -7 * (7 - i)))), dn = tasks().filter((k) => k.status === "done"), late = dn.filter((k) => k.due && k.doneAt && new Date(k.doneAt) > new Date(`${k.due}T${k.dueTime || "23:59"}`)).length;
-  const rows = cs.map((c) => { const p = progOf(c.id), l = lag(c.id, sessions(), t); return { c, p, l, d: c.examDate && c.examDate >= t ? diffDays(t, c.examDate) : null, w: weakTopics(chapters(c.id), progress(c.id), 3) }; }), hist = sc ? semesters().map((s) => ({ x: s.name.replace(/học kỳ/i, "HK").replace(/, ?20/g, " ").slice(0, 14), y: gpaOf(list("courses").filter((c) => c.semesterId === s.id), sc).gpa4 })).filter((x) => x.y != null) : [];
+  const t = today(), from = r === "all" ? "0000" : addDays(t, -r), lg = logs().filter((l) => l.date >= from), cs = courses(), pr = planRate(counted().filter((s) => s.date >= from), t), at = list("exam_attempts").filter((a) => a.done).sort(by((a) => a.at)), sc = scheme(), wk = Array.from({ length: 8 }, (_, i) => week(addDays(weekStart(t), -7 * (7 - i)))), dn = tasks().filter((k) => k.status === "done"), late = dn.filter((k) => k.due && k.doneAt && new Date(k.doneAt) > new Date(`${k.due}T${k.dueTime || "23:59"}`)).length;
+  const rows = cs.map((c) => { const p = progOf(c.id), l = lagOf(c.id); return { c, p, l, d: c.examDate && c.examDate >= t ? diffDays(t, c.examDate) : null, w: weakTopics(chapters(c.id), progress(c.id), 3) }; }), hist = sc ? semesters().map((s) => ({ x: s.name.replace(/học kỳ/i, "HK").replace(/, ?20/g, " ").slice(0, 14), y: gpaOf(list("courses").filter((c) => c.semesterId === s.id), sc).gpa4 })).filter((x) => x.y != null) : [];
   const run = async () => { setSt("run"); setTx(""); ctl.current = new AbortController(); try { setTx(await analyze(stateText(), { onText: setTx, signal: ctl.current.signal })); setSt(""); } catch (e) { setSt(aiError(e)); } };
   return html`<${Page} title="Thống kê" actions=${html`<${Seg} label="Khoảng thời gian" value=${r} onChange=${setR} options=${[["7", "7 ngày"], ["30", "30 ngày"], ["all", "Tất cả"]]} /><span class="grow"></span><${Btn} icon="history" onClick=${() => openModal(WeekReview)}>Tổng kết tuần<//>`}><div class="stack g24">
-    <dl class="stats w4" style="margin:0"><div><dt>Thời gian học thật</dt><dd>${dur(sum(lg, (l) => l.min))}</dd></div><div><dt>Hoàn thành kế hoạch</dt><dd>${pr.total ? pr.pct + "%" : "–"} <small>${pr.done}/${pr.total} buổi</small></dd></div><div><dt>Việc đã xong</dt><dd>${dn.length} <small>${late ? `${late} trễ hạn` : "trên tổng " + tasks().length}</small></dd></div><div><dt>Chương đã học xong</dt><dd>${sum(cs, (c) => progOf(c.id).chDone)}/${sum(cs, (c) => progOf(c.id).chapters)}</dd></div></dl>
+    <dl class="stats w4" style="margin:0"><div><dt>Thời gian học thật</dt><dd>${dur(sum(lg, (l) => l.min))}</dd></div><div><dt>Hoàn thành kế hoạch</dt><dd>${pr.total ? pr.pct + "%" : "–"} <small>${pr.done}/${pr.total} buổi</small></dd></div><div><dt>Việc đã xong</dt><dd>${dn.length} <small>${late ? `${late} trễ hạn` : "trên tổng " + (dn.length + openTasks().length)}</small></dd></div><div><dt>Chương đã học xong</dt><dd>${sum(cs, (c) => progOf(c.id).chDone)}/${sum(cs, (c) => progOf(c.id).chapters)}</dd></div></dl>
     <${Card} title="AI nhận xét tiến độ" actions=${st === "run" ? html`<${Btn} sm onClick=${() => ctl.current.abort()}>Dừng<//>` : html`<${Btn} sm kind=${tx ? "" : "pri"} icon="sparkles" onClick=${run}>${tx ? "Nhận xét lại" : "Nhận xét"}<//>`}>${tx ? html`<${Md} t=${tx} />` : st === "run" ? html`<p class="mut" role="status">Đang đọc số liệu…</p>` : html`<p class="ink2">Môn nào tụt tiến độ, phần nào yếu, cần thêm bao nhiêu giờ, nên đổi kế hoạch ra sao. Nhận xét chỉ dựa trên số liệu ở trang này.</p>`}${st && st !== "run" && html`<p class="bad sm">${st}</p>`}<//>
     <${Rhythm} />
+    <${History} from=${from} />
     <div class="cg" style="grid-template-columns:repeat(auto-fit,minmax(min(380px,100%),1fr))">
       <${Card} title="Giờ học theo tuần"><${Columns} legend=${["Kế hoạch", "Đã học"]} fmt=${dur} rows=${wk.map((w) => ({ x: dm(w.from), on: w.from === weekStart(t), plan: w.planMin, real: w.realMin }))} /><//>
       <${Card} title="Thời gian học từng môn">${lg.length ? html`<${HBars} fmt=${dur} rows=${cs.map((c) => ({ id: c.id, x: c.name, v: sum(lg.filter((l) => l.courseId === c.id), (l) => l.min), href: `#course-${c.id}` })).filter((x) => x.v).sort((a, b) => b.v - a.v)} />` : html`<p class="ink2">Chưa ghi nhận giờ học. Dùng đồng hồ trong buổi học để đo thời gian thật.</p>`}<//>

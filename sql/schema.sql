@@ -16,7 +16,8 @@ create type task_type       as enum ('hw', 'group', 'big', 'report', 'talk', 'qu
 create type task_status     as enum ('todo', 'doing', 'review', 'done');
 create type event_kind      as enum ('class', 'exam', 'work', 'personal');
 create type session_kind    as enum ('learn', 'review', 'mock', 'task');
-create type session_status  as enum ('planned', 'done', 'skipped', 'waiting');
+-- missed: buổi đã lỡ mà nội dung đã được xếp vào kế hoạch mới, chỉ còn để xem lại; không tính là đang chậm.
+create type session_status  as enum ('planned', 'done', 'skipped', 'waiting', 'missed');
 create type doc_category    as enum ('syllabus', 'textbook', 'slide', 'exercise', 'exam', 'report', 'note', 'reference');
 create type question_type   as enum ('mcq', 'essay', 'fill', 'tf', 'calc', 'apply', 'case');
 create type question_origin as enum ('doc', 'ai');
@@ -412,6 +413,15 @@ create table deadlines (
   check (num_nonnulls(task_id, course_id) >= 1)
 );
 create index on deadlines (user_id, due_at) where replaced_by is null;
+-- Phạm vi của kỳ thi trong học kỳ. Không có dòng nào: sinh viên chưa khai, kế hoạch chỉ được tạm tính và phải ghi rõ.
+create table deadline_chapters (
+  user_id     uuid not null references users on delete cascade,
+  deadline_id uuid not null,
+  chapter_id  uuid not null,
+  primary key (deadline_id, chapter_id),
+  foreign key (user_id, deadline_id) references deadlines (user_id, id) on delete cascade,
+  foreign key (user_id, chapter_id)  references course_chapters (user_id, id) on delete cascade
+);
 
 -- Thư đã quét: chỉ giữ mã thư để lần sau không đọc lại. Không lưu nội dung thư.
 create table mail_seen (
@@ -444,6 +454,7 @@ create table study_sessions (
   course_id   uuid,
   chapter_id  uuid,
   task_id     uuid,
+  exam_id     uuid,                                        -- buổi ôn cho kỳ thi nào trong học kỳ, null là ôn cuối kỳ
   kind        session_kind not null,
   on_date     date not null,
   start_min   smallint not null check (start_min between 0 and 1439),
@@ -451,6 +462,9 @@ create table study_sessions (
   part        smallint,
   parts       smallint,
   status      session_status not null default 'planned',
+  is_extra    boolean not null default false,              -- buổi ôn thêm phần yếu
+  is_pinned   boolean not null default false,              -- sinh viên tự đặt giờ: lập lại kế hoạch thì giữ nguyên
+  is_late     boolean not null default false,              -- giờ làm bù cho việc đã quá hạn
   quiz_ok     smallint,
   quiz_total  smallint,
   done_at     timestamptz,
@@ -460,7 +474,9 @@ create table study_sessions (
   foreign key (user_id, course_id)  references courses (user_id, id) on delete cascade,
   foreign key (user_id, chapter_id) references course_chapters (user_id, id) on delete set null (chapter_id),
   foreign key (user_id, task_id)    references tasks (user_id, id) on delete cascade,
+  foreign key (user_id, exam_id)    references deadlines (user_id, id) on delete set null (exam_id),
   check (end_min > start_min),
+  check (exam_id is null or kind in ('review', 'mock')),
   check ((kind = 'task') = (task_id is not null))
 );
 create index on study_sessions (user_id, on_date);
@@ -487,7 +503,8 @@ create table pomodoro_sessions (
   topic_id    uuid,
   started_at  timestamptz not null,
   minutes     int not null check (minutes between 1 and 600),
-  kind        text not null default 'focus' check (kind in ('focus', 'manual')),
+  kind        text not null default 'focus' check (kind in ('focus', 'manual', 'self')), -- đồng hồ, đánh dấu đã học, tự ghi
+  note        text not null default '',
   foreign key (user_id, session_id) references study_sessions (user_id, id) on delete set null (session_id),
   foreign key (user_id, course_id)  references courses (user_id, id) on delete cascade,
   foreign key (user_id, topic_id)   references course_topics (user_id, id) on delete set null (topic_id)

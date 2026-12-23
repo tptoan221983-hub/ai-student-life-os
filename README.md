@@ -14,9 +14,23 @@ Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 | AI | Cần khóa Claude API riêng, trả tiền theo lượng dùng | Dùng hạn mức của gói Claude |
 | Google Calendar, Drive, Gmail | Không có. Xuất lịch bằng tệp `.ics` | Có |
 | Nghe bài giảng, nói thay gõ | Không có | Có, tùy trình duyệt |
+| Nhắc bên ngoài app | Thông báo của trình duyệt, khi trang còn mở | Thông báo qua app Claude trên máy tính, hoặc gửi lịch sang Google Calendar |
 | Mất mạng | Vẫn mở được | Không |
 
 Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline, chi tiêu, thống kê chạy giống nhau ở cả hai nơi và không cần AI.
+
+## Kế hoạch học được xếp thế nào
+
+- App lấy giờ rảnh, trần giờ mỗi ngày, số tín chỉ, độ khó, nền tảng, mục tiêu điểm, ngày thi và hạn nộp để chia chủ đề thành từng buổi.
+- Bài mới được rải đều tới trước kỳ thi. Khi còn dưới bốn tuần hoặc thiếu giờ, app chuyển sang học sớm nhất có thể.
+- Mỗi môn có phần ôn trước ngày thi. Nhiều môn thi sát nhau thì phần ôn bắt đầu sớm hơn.
+- Kỳ thi trong học kỳ (giữa kỳ) là một chặng riêng: app xếp học xong phạm vi thi, ôn từng chương, làm một đề mô phỏng, rồi mới sang phần sau. Phạm vi do sinh viên khai theo chương. Chưa khai thì app tạm tính nửa đầu các chương và ghi rõ là tạm tính.
+- Từ ngày thi trở đi, app không xếp buổi học nào cho môn đó. Bài chưa nộp của môn đã thi vẫn được xếp giờ làm.
+- Bài nộp lúc 20:00 thì buổi làm bài kết thúc trước 20:00. Việc đã quá hạn chỉ được xếp giờ làm bù khi sinh viên đồng ý.
+- Khi việc đã xong, hạn bị đổi, môn đã thi hoặc có việc mới, app hiện mục **Kế hoạch cần cập nhật** và chờ sinh viên bấm. App không tự đổi hạn nộp hay ngày thi.
+- Buổi bỏ lỡ được chuyển vào kế hoạch mới đúng một lần, buổi sinh viên tự xếp thì giữ nguyên.
+- Rút môn thì lớp, việc, thẻ nhớ và lời nhắc của môn được ẩn, không bị xóa. Đổi lại trạng thái là hiện lại.
+- Xem học kỳ cũ hay thêm học kỳ khác không đổi học kỳ đang học. Hết học kỳ, app mời chuyển và chờ sinh viên bấm.
 
 ## Giữ dữ liệu an toàn
 
@@ -35,7 +49,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | Thư mục | Nội dung |
 | --- | --- |
 | `app/` | Toàn bộ trang web. Module ES viết tay, không có bước dựng |
-| `app/js/logic/` | Phần tính toán: xếp lịch, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm. Không phụ thuộc trình duyệt hay AI |
+| `app/js/logic/` | Phần tính toán: xếp lịch, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI. Không phụ thuộc trình duyệt hay AI |
 | `app/js/store.js` | Lớp kho duy nhất, mọi trang và agent đều đọc ghi qua đây. Mỗi lần sửa một phần thì đọc bản mới nhất trong kho rồi mới ghi, nên hai thiết bị không đè thay đổi của nhau |
 | `app/js/device.js` | Kho trên thiết bị (IndexedDB) cho bản chạy ngoài Claude |
 | `app/js/key.js` | Gọi Claude API bằng khóa của người dùng |
@@ -49,7 +63,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | `app/js/pages/` | Các trang giao diện |
 | `app/vendor/` | Thư viện ngoài và giấy phép (`LICENSES.txt`) |
 | `app/vendor/wasm/` | Bộ giải mã ảnh JBIG2 và JPEG 2000 cho PDF quét |
-| `sql/schema.sql` | 57 bảng PostgreSQL, Row Level Security, vai trò cho API và agent |
+| `sql/schema.sql` | 58 bảng PostgreSQL, Row Level Security, vai trò cho API và agent |
 | `test/` | Kiểm thử đơn vị, kiểm thử trên trình duyệt và tài liệu mẫu |
 
 ## Chạy thử trên máy
@@ -68,7 +82,7 @@ Sau mỗi lần sửa trong `app/`, chạy `npm run sw` rồi mới đẩy lên.
 
 ```bash
 npm install
-npm test          # tính toán, lớp kho, danh sách tệp ngoại tuyến
+npm test          # tính toán, xếp lịch, lớp kho, câu trả lời AI khó, danh sách tệp ngoại tuyến
 npm run test:sql  # schema.sql trên PostgreSQL nhúng
 ```
 
@@ -76,11 +90,14 @@ Kiểm thử trên trình duyệt cần Python và Chromium. Câu trả lời c�
 
 ```bash
 pip install playwright && playwright install chromium
-python3 test/own.py     # bản chạy ngoài Claude: lưu, mất mạng, khóa API, sao lưu
+python3 test/own.py     # bản chạy ngoài Claude: lưu, mất mạng, thông báo, khóa API, sao lưu
 python3 test/e2e.py     # luồng chính trong Claude, tạo tệp sao lưu dùng cho bước sau
 python3 test/e2e2.py    # phần còn lại của bản đầu
 python3 test/e2e3.py    # 11 chức năng mở rộng; thêm tên phần để chạy riêng, ví dụ: e2e3.py ics gmail
 python3 test/e2e4.py    # hai thiết bị, mất mạng, hộp thoại, hoàn tác, đồng hồ, tệp hỏng, qua nửa đêm
+python3 test/e2e5.py    # kế hoạch khớp với thực tế: việc xong, đổi hạn, thi xong, buổi tự xếp, tổng kết tuần
+python3 test/e2e6.py    # lịch sử học, khôi phục, trang hỏng, câu trả lời AI khó, tiền Việt, báo bận khi không có AI
+python3 test/e2e7.py    # ngày thi, thi giữa kỳ, rút môn, đổi học kỳ, thẻ nhớ của môn đã thi
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

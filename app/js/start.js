@@ -1,6 +1,6 @@
 // Màn hình đầu tiên và khởi tạo hồ sơ.
 import { html, Btn, Icon, Form, Input, Select, useForm, useState, openModal, toast, go, ask, fail } from "./ui.js";
-import { S, put, enterDemo, importAll, inClaude } from "./store.js";
+import { S, put, enterDemo, exitDemo, importAll, readBackup, inClaude } from "./store.js";
 import { saveProfile, saveSettings } from "./data.js";
 import { PRESETS } from "./logic/gpa.js";
 import { uid, today, parseNum } from "./util.js";
@@ -11,9 +11,9 @@ export async function enterDemoMode() { const { demoData } = await import("./dem
 // Khôi phục từ tệp sao lưu. Trả về số bản ghi, 0 khi người dùng đổi ý hoặc tệp hỏng.
 export async function restore(file, busy = () => {}) {
   try {
-    const j = JSON.parse(await file.text());
-    if (!(await ask({ title: "Khôi phục dữ liệu?", body: `Bản sao lưu ngày ${new Date(j.at).toLocaleString("vi-VN")}. Mục trùng sẽ bị thay bằng bản trong tệp.`, ok: "Khôi phục" }))) return 0;
-    busy(true); const n = await importAll(j); toast(`Đã khôi phục ${n} bản ghi`); return n;
+    const b = readBackup(JSON.parse((await file.text()).replace(/^\uFEFF/, ""))), demo = S.mode === "demo";
+    if (!(await ask({ title: "Khôi phục dữ liệu?", body: `${b.at ? `Bản sao lưu lúc ${b.at.toLocaleString("vi-VN")}` : "Bản sao lưu không ghi ngày"}, ${b.rows.length} bản ghi${b.bad ? `, bỏ qua ${b.bad} dòng hỏng` : ""}. Mục trùng sẽ bị thay bằng bản trong tệp.${demo ? " Dữ liệu mẫu sẽ đóng lại để ghi vào kho của bạn." : ""}`, ok: "Khôi phục" }))) return 0;
+    busy(true); if (demo) exitDemo(); const n = await importAll(b); toast(`Đã khôi phục ${n} bản ghi`); return n;
   } catch (x) { fail(x instanceof SyntaxError ? { message: "Tệp không đọc được." } : x, "Chưa khôi phục được"); return 0; } finally { busy(false); }
 }
 export const RestoreBtn = ({ busy, on }) => html`<label class="btn" aria-disabled=${String(!!on)}><${Icon} n="upload" c="s" />${on ? "Đang khôi phục" : "Khôi phục từ tệp"}<input class="sr" type="file" accept=".json,application/json" disabled=${!!on} onChange=${(e) => { const f = e.target.files[0]; e.target.value = ""; if (f) restore(f, busy); }} /></label>`;

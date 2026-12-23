@@ -1,9 +1,9 @@
 // Thành phần giao diện dùng chung.
-import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo } from "../vendor/preact-htm.js";
+import { html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useErrorBoundary } from "../vendor/preact-htm.js";
 import { ICONS } from "./icons.js";
 import { S, onStore } from "./store.js";
 import { inline, render as mdRender } from "./md.js";
-export { html, render, useState, useEffect, useRef, useMemo };
+export { html, render, useState, useEffect, useRef, useMemo, useErrorBoundary };
 
 export const useStore = () => { const [, f] = useState(0); useEffect(() => onStore(() => f((v) => v + 1)), []); return S.ver; };
 export const cx = (...a) => a.filter(Boolean).join(" ");
@@ -12,13 +12,15 @@ export const Btn = ({ icon, children, kind = "", sm, busy, ...p }) => html`<butt
 export const IB = ({ icon, label, sm, on, ...p }) => html`<button type="button" class=${cx("ib", sm && "sm", on && "on")} aria-label=${label} title=${label} ...${p}><${Icon} n=${icon} c=${sm ? "s" : ""} /></button>`;
 export const Chip = ({ tone = "gray", children, ...p }) => html`<span class=${`chip t-${tone}`} ...${p}>${children}</span>`;
 export const Card = ({ title, actions, children, cls = "", ...p }) => html`<section class=${cx("card", cls)} ...${p}>${title && html`<header><h2>${title}</h2>${actions}</header>`}${children}</section>`;
-export const Empty = ({ title, children, action }) => html`<div class="empty"><h3>${title}</h3>${children && html`<p>${children}</p>`}${action}</div>`;
+export const Empty = ({ title, children, action }) => html`<div class="empty"><h2 class="hd3">${title}</h2>${children && html`<p>${children}</p>`}${action}</div>`;
 export const Prog = ({ v, label }) => html`<div class="prog" role="progressbar" aria-valuenow=${v} aria-valuemin="0" aria-valuemax="100" aria-label=${label || "Tiến độ"}><i style=${`width:${v}%`}></i></div>`;
 export const Sk = ({ h = 90 }) => html`<div class="sk" style=${`height:${h}px`} aria-hidden="true"></div>`;
 export const Loading = ({ n = 3 }) => html`<div class="stack" role="status" aria-label="Đang tải">${Array.from({ length: n }, (_, i) => html`<${Sk} h=${i ? 84 : 150} />`)}</div>`;
 export const Math_ = ({ t }) => html`<span dangerouslySetInnerHTML=${{ __html: inline(t) }}></span>`;
 export const Seg = ({ value, options, onChange, label }) => html`<div class="seg" role="group" aria-label=${label}>${options.map(([v, t]) => html`<button type="button" key=${v} aria-pressed=${String(v === value)} onClick=${() => onChange(v)}>${t}</button>`)}</div>`;
-export const Tabs = ({ value, options, onChange, label }) => html`<div class="tabs" role="tablist" aria-label=${label}>${options.map(([v, t]) => html`<button type="button" role="tab" key=${v} aria-selected=${String(v === value)} onClick=${() => onChange(v)}>${t}</button>`)}</div>`;
+// Hàng tab dài hơn màn hình: cuộn ngang tới tab đang chọn.
+export const useTabView = (dep) => { const r = useRef(); useEffect(() => { const n = r.current, e = n?.querySelector("[aria-current=page],[aria-selected=true]"); if (e && n.scrollWidth > n.clientWidth) n.scrollLeft = e.offsetLeft - (n.clientWidth - e.offsetWidth) / 2; }, [dep]); return r; };
+export const Tabs = ({ value, options, onChange, label }) => html`<div class="tabs" role="tablist" aria-label=${label} ref=${useTabView(value)}>${options.map(([v, t]) => html`<button type="button" role="tab" key=${v} aria-selected=${String(v === value)} onClick=${() => onChange(v)}>${t}</button>`)}</div>`;
 export const Md = ({ t, names, cls = "" }) => { const h = useMemo(() => mdRender(t, names), [t, S.ver >> 4]); return html`<div class=${cx("md", cls)} dangerouslySetInnerHTML=${{ __html: h }}></div>`; };
 
 let fid = 0;
@@ -45,7 +47,8 @@ export function useForm(init) {
 
 // ---- Thông báo nhỏ ----
 let toasts = [], tell = () => {};
-export function toast(text, { action, run, err, ms } = {}) { const t = { id: Math.random(), text, action, run, err }; toasts = [...toasts.slice(-2), t]; tell(); setTimeout(() => { toasts = toasts.filter((x) => x !== t); tell(); }, ms || (action || err ? 7000 : 3200)); }
+// Nhiều nhất ba dòng. Đầy thì bỏ lời nhắc (soft) trước, giữ lỗi và nút Hoàn tác.
+export function toast(text, { action, run, err, ms, soft } = {}) { const t = { id: Math.random(), text, action, run, err, soft }, out = toasts.length < 3 ? null : toasts.find((x) => x.soft) || toasts[0]; toasts = [...toasts.filter((x) => x !== out), t]; tell(); setTimeout(() => { toasts = toasts.filter((x) => x !== t); tell(); }, ms || (action || err ? 7000 : 3200)); }
 // Lỗi của nền tảng là mã tiếng Anh: đổi thành câu người dùng hiểu và làm theo được.
 const SAY = { unavailable: "mất kết nối, thử lại khi có mạng", resource_exhausted: "đang lưu quá nhanh, đợi vài giây rồi thử lại", rate_limited: "đang lưu quá nhanh, đợi vài giây rồi thử lại", quota_exceeded: "kho dữ liệu đã đầy, hãy xóa bớt tài liệu cũ", invalid_argument: "mục này quá lớn hoặc sai định dạng nên kho không nhận", permission_denied: "tài khoản này không có quyền lưu vào trang", revoked: "quyền lưu vào trang đã bị thu lại", too_large: "tệp quá lớn", unsupported_type: "kho không nhận loại tệp này" };
 export const say = (e, other = "có lỗi, thử lại") => SAY[e?.code] || e?.message || other;
@@ -55,7 +58,10 @@ export function Toasts() { const [, f] = useState(0); tell = () => f((v) => v + 
 // ---- Hộp thoại ----
 let modals = [], redraw = () => {};
 export const openModal = (C, props = {}) => new Promise((res) => { const m = { id: Math.random(), C, props, close: (v) => { modals = modals.filter((x) => x !== m); redraw(); res(v); } }; modals = [...modals, m]; redraw(); });
-export function Modals() { const [, f] = useState(0); redraw = () => f((v) => v + 1); return modals.map((m) => html`<${m.C} key=${m.id} ...${m.props} close=${m.close} />`); }
+export function Modals() { const [, f] = useState(0); redraw = () => f((v) => v + 1); return modals.map((m) => html`<${Safe} key=${m.id} close=${m.close}><${m.C} ...${m.props} close=${m.close} /><//>`); }
+// Một khung hỏng thì đóng khung đó, không làm đứng cả app. Bọc trong một thẻ riêng: phần dở dang bị gỡ cùng thẻ, không sót lại trên trang.
+export const Whole = ({ children }) => html`<div style="display:contents">${children}</div>`;
+function Safe({ close, children }) { const [e] = useErrorBoundary((x) => { console.error("Khung hỏng:", x?.message); toast("Khung này gặp lỗi nên đã đóng lại.", { err: true }); setTimeout(close); }); return e ? null : html`<${Whole}>${children}<//>`; }
 export function Dialog({ title, close, size = "", loose, children }) {
   const r = useRef(), typed = useRef(false), live = useRef(true), asking = useRef(false);
   useEffect(() => { const d = r.current; if (!d.open) d.showModal(); return () => { live.current = false; if (d.open) d.close(); }; }, []);
@@ -70,9 +76,9 @@ export function Form({ title, close, size, ok = "Lưu", onOk, left, children, bu
   const send = async (e) => { e.preventDefault(); if (run.current || busy || disabled) return; run.current = true; setOn(true); try { await onOk(); } catch (x) { fail(x, "Chưa lưu được"); } run.current = false; if (live.current) setOn(false); };
   return html`<${Dialog} title=${title} close=${close} size=${size}><form onSubmit=${send} novalidate><div class="mid stack">${children}</div>${err && html`<p class="bad sm ferr" role="alert">${err}</p>`}<footer>${left && html`<span class="left">${left}</span>`}<${Btn} onClick=${() => close()}>Hủy<//><button type="submit" class="btn pri" disabled=${on || busy || disabled}>${ok}</button></footer></form><//>`;
 }
-function Confirm({ title, body, ok = "Đồng ý", danger, typed, close }) {
+function Confirm({ title, body, ok = "Đồng ý", no = "Hủy", danger, typed, close }) {
   const [t, set] = useState("");
-  return html`<${Dialog} title=${title} close=${close} size="slim" loose><form onSubmit=${(e) => { e.preventDefault(); if (!typed || t === typed) close(true); }}><div class="mid stack g12"><p class="ink2">${body}</p>${typed && html`<${Input} label=${`Gõ ${typed} để xác nhận`} value=${t} onInput=${set} />`}</div><footer><${Btn} onClick=${() => close(false)}>Hủy<//><button type="submit" class=${cx("btn pri", danger && "dan")} disabled=${typed && t !== typed}>${ok}</button></footer></form><//>`;
+  return html`<${Dialog} title=${title} close=${close} size="slim" loose><form onSubmit=${(e) => { e.preventDefault(); if (!typed || t === typed) close(true); }}><div class="mid stack g12"><p class="ink2">${body}</p>${typed && html`<${Input} label=${`Gõ ${typed} để xác nhận`} value=${t} onInput=${set} />`}</div><footer><${Btn} onClick=${() => close(false)}>${no}<//><button type="submit" class=${cx("btn pri", danger && "dan")} disabled=${typed && t !== typed}>${ok}</button></footer></form><//>`;
 }
 export const ask = (p) => openModal(Confirm, p);
 

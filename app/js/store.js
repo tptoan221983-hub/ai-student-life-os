@@ -214,13 +214,17 @@ export async function store(n, id, how) { const k = `${n}/${id}`, b = be; if (ty
 // ---- Xuất, nhập, xóa toàn bộ ----
 export const TABLES = ["profile", "settings", "semesters", "courses", "course_syllabi", "course_topics", "learning_progress", "timetables", "tasks", "study_plans", "study_sessions", "documents", "document_chunks", "notes", "flashcards", "exams", "questions", "exam_attempts", "notifications", "pomodoro_sessions", "transactions", "sleep", "journal", "activities", "projects", "lessons", "chats", "ai_memory", "ai_decisions", "gpa_history", "attendance", "curriculum", "group_results"];
 export async function exportAll(onStep) { const out = {}; for (const n of TABLES) { onStep?.(n); out[n] = Object.fromEntries(await be.all(n)); } return { app: "ai-student-life-os", version: 1, at: new Date().toISOString(), data: out }; }
-export async function importAll(j, onStep) {
-  if (j?.app !== "ai-student-life-os" || !j.data) throw new Error("Tệp này không phải bản sao lưu của AI Student Life OS.");
-  let k = 0;
-  for (const [n, rows] of Object.entries(j.data)) if (TABLES.includes(n)) for (const [id, v] of Object.entries(rows)) { await tries(() => be.set(n, id, v)); onStep?.(++k); }
-  docs.clear(); return k;
+// Kiểm tệp sao lưu trước khi hỏi và trước khi ghi: đúng app, đúng phiên bản, bỏ bảng lạ và dòng hỏng.
+export function readBackup(j) {
+  const obj = (x) => !!x && typeof x === "object" && !Array.isArray(x), rows = []; let bad = 0;
+  if (j?.app !== "ai-student-life-os" || !obj(j.data)) throw new Error("Tệp này không phải bản sao lưu của AI Student Life OS.");
+  if (j.version > 1) throw new Error("Bản sao lưu này do bản app mới hơn tạo ra. Tải lại trang để dùng bản mới rồi thử lại.");
+  for (const n of TABLES) for (const [id, v] of Object.entries(obj(j.data[n]) ? j.data[n] : {})) if (obj(v) && /^(?!\.{1,2}$|__)[^/]{1,200}$/.test(id)) rows.push([n, id, v]); else bad++;
+  if (!rows.length) throw new Error("Bản sao lưu này không có dữ liệu nào đọc được.");
+  const at = new Date(j.at ?? NaN); return { rows, bad, at: Number.isNaN(+at) ? null : at };
 }
-export async function wipe(onStep) { await settled(); be.failed.length = 0; let k = 0; for (const n of TABLES) for (const [id] of await be.all(n)) { await tries(() => be.del(n, id)); onStep?.(++k); } if (S.mode === "own") await be.clearFiles(); docs.clear(); cols.forEach((c) => c.off?.()); cols.clear(); S.left = 0; tidyBrowser(); bump(); return k; }
+export async function importAll({ rows }, onStep) { let k = 0; for (const [n, id, v] of rows) { await tries(() => be.set(n, id, v)); onStep?.(++k); } docs.clear(); return k; }
+export async function wipe(onStep) { await settled(); be.failed.length = 0; let k = 0; for (const n of TABLES) for (const [id] of await be.all(n)) { await tries(() => be.del(n, id)); onStep?.(++k); } if (S.mode === "own") await be.clearFiles(); docs.clear(); cols.forEach((c) => c.off?.()); cols.clear(); if (S.mode !== "demo") { S.left = 0; tidyBrowser(); } bump(); return k; }
 // Xóa cả phần để trong trình duyệt này (bản tạm, đồng hồ, bộ lọc), chỉ giữ lựa chọn sáng tối.
 function tidyBrowser() { try { for (const k of Object.keys(localStorage)) if (k.startsWith("slos:") && k !== "slos:mode") localStorage.removeItem(k); } catch { /* trình duyệt chặn */ } }
 

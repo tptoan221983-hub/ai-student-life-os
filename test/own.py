@@ -1,5 +1,5 @@
 # Kiểm thử bản chạy ngoài Claude (GitHub Pages): kho trên thiết bị, mất mạng, khóa API riêng, sao lưu.
-# Dùng: python3 test/own.py [tên phần...]  (luu, offline, ai, xoa, cu, kiem)
+# Dùng: python3 test/own.py [tên phần...]  (luu, offline, nhac, ai, xoa, cu, kiem)
 import sys, os, json, threading, functools, http.server, datetime as dt
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); MAU = os.path.join(HERE, "mau"); PRE = "/ai-student-life-os/"
@@ -63,6 +63,16 @@ if part("offline"):
     c.set_offline(False); H.do_GET = srv_up; s = open(ROOT + "/app/sw.js", encoding="utf8").read(); NEW["sw"] = s.replace('const V = "slos-', 'const V = "slos-moi'); p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.update())"); p.wait_for_selector("text=App có bản mới", timeout=20000); p.click("button:has-text('Cập nhật')"); p.wait_for_timeout(2500); p.wait_for_selector(".app")
     t("bấm cập nhật thì sang bản mới", p.evaluate("caches.keys()")[0].startswith("slos-moi") and len(p.evaluate("caches.keys()")) == 1, p.evaluate("caches.keys()")); nav(p, "courses"); t("cập nhật xong còn nguyên dữ liệu", "Giải tích 1" in p.inner_text("main")); NEW["sw"] = None; c.close()
 
+if part("nhac"): # thông báo của trình duyệt: xin quyền khi bấm, chỉ báo khi trang bị che, bấm vào thì mở đúng trang
+    c = ctx("allow"); p = page(c); start(p); p.evaluate("navigator.serviceWorker.ready.then(()=>1)"); p.wait_for_timeout(1200); p.reload(); p.wait_for_selector(".app"); p.wait_for_timeout(400); nav(p, "prefs"); b = p.inner_text("main"); t("chưa cho phép: có nút bật, chưa tự xin", "Bật thông báo trên máy này" in b or "đang chặn thông báo" in b, b[:200])
+    c.grant_permissions(["notifications"], origin="http://127.0.0.1:8771"); p.reload(); p.wait_for_selector(".app"); p.wait_for_timeout(400); nav(p, "prefs"); t("đã cho phép: có nút gửi thử", "Gửi thử một thông báo" in p.inner_text("main")); L = "navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(x=>x.map(n=>[n.title,n.body,n.tag,n.data.to]))"
+    p.click("button:has-text('Gửi thử một thông báo')"); p.wait_for_timeout(500); x = p.evaluate(L); t("gửi thử hiện ngoài trang", x and x[0][0] == "AI Student Life OS", x); p.evaluate("navigator.serviceWorker.getRegistration().then(r=>r.getNotifications()).then(x=>x.forEach(n=>n.close()))")
+    J = "async (h) => { Object.defineProperty(document, 'visibilityState', { value: h ? 'hidden' : 'visible', configurable: true }); const d = await import('./js/data.js'); return d.pushNoti({ title: 'Buổi học bắt đầu', body: 'Giải tích 1, 19:00', key: 'thu' + h, to: 'timetable' }); }"
+    t("đang nhìn trang thì không báo hai lần", p.evaluate(J, False) is False and p.evaluate(L) == [], p.evaluate(L)); t("trang bị che thì báo", p.evaluate(J, True) is True and p.evaluate(L)[0][:2] == ["Buổi học bắt đầu", "Giải tích 1, 19:00"], p.evaluate(L))
+    w = c.service_workers[0]; w.evaluate("self.registration.getNotifications().then(([n]) => self.dispatchEvent(new NotificationEvent('notificationclick', { notification: n })))"); p.wait_for_timeout(700); t("bấm thông báo mở đúng trang", p.evaluate("location.hash") == "#timetable" and "Thời khóa biểu" in p.inner_text(".bar"), p.evaluate("location.hash"))
+    # nhiều lời nhắc cùng lúc chỉ thành một
+    p.evaluate("""async () => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); const d = await import('./js/data.js'); for (const f of d.onNoti) for (let i = 0; i < 6; i++) f({ type: 'deadline', key: 'g' + i, title: 'Việc ' + i, body: '', to: 'tasks' }); }"""); p.wait_for_timeout(900); x = p.evaluate(L); t("sáu lời nhắc cùng lúc gộp thành một", len(x) == 1 and x[0][0] == "6 nhắc nhở mới", x); t("trong trang cũng chỉ một dòng", p.locator(".toast").count() == 1, p.locator(".toasts").inner_text()); c.close()
+
 if part("ai"):
     c = ctx(); p = page(c); sent = []; how = {"status": 200, "err": None, "mid": None}
     def api(r):
@@ -110,6 +120,6 @@ if part("kiem"):
         for _ in range(60):
             p.wait_for_timeout(500)
             if p.locator("text=Xong.").count(): break
-        x = p.inner_text("main"); t(f"trang tự kiểm tra đạt hết ở bề rộng {w}", "lỗi 0" in x and "15 hộp thoại hiện đủ" in x and len(rows(p, "courses")) == 0, x[-900:]); c.close()
+        x = p.inner_text("main"); t(f"trang tự kiểm tra đạt hết ở bề rộng {w}", "lỗi 0" in x and "18 hộp thoại hiện đủ" in x and len(rows(p, "courses")) == 0, x[-900:]); c.close()
 br.close(); pw.stop(); srv.shutdown()
 print(f"ĐẠT {ok}, SAI {len(bad)}", bad); print("Lỗi console:", [e for e in errs if "favicon" not in e][:8])

@@ -32,8 +32,17 @@ export const roundStep = (x, step) => (step ? +(Math.round(+(x / step).toFixed(6
 
 export function convert(score, scheme, passMin = scheme.passMin) {
   if (score == null) return null;
-  const b = [...scheme.bands].sort((a, z) => z.min - a.min).find((x) => score >= x.min - 1e-9) || scheme.bands.at(-1);
+  const b = [...scheme.bands].sort((a, z) => z.min - a.min).find((x) => score >= x.min - 1e-9) || { letter: "F", gp: 0 }; // dưới mọi mức trong bảng thì không thể là điểm qua
   return { letter: b.letter, gp: b.gp, pass: score >= passMin - 1e-9 };
+}
+
+// Bảng quy đổi tự cấu hình: trả về câu nói chỗ chưa đúng, đúng hết thì chuỗi trống.
+export function checkBands(bands) {
+  const b = [...bands].sort((a, z) => z.min - a.min), L = b.map((x) => String(x.letter || "").trim().toUpperCase());
+  if (b.length < 2) return "Cần ít nhất hai mức điểm."; if (L.some((x) => !x)) return "Có mức chưa ghi điểm chữ."; if (new Set(L).size < L.length) return "Có hai mức cùng điểm chữ.";
+  if (b.some((x) => !(x.min >= 0 && x.min <= 10))) return "Mốc điểm hệ 10 phải từ 0 đến 10."; if (b.some((x) => !(x.gp >= 0 && x.gp <= 4))) return "Điểm hệ 4 phải từ 0 đến 4.";
+  if (new Set(b.map((x) => x.min)).size < b.length) return "Có hai mức cùng mốc điểm."; if (b.at(-1).min > 0) return "Thiếu mức bắt đầu từ 0, ví dụ F.";
+  return b.some((x, i) => i && x.gp > b[i - 1].gp) ? "Điểm hệ 4 phải tăng theo mốc điểm hệ 10." : "";
 }
 
 // Kết quả một môn. Thiếu điểm hoặc trọng số khác 100% thì total = null và nói rõ thiếu gì.
@@ -126,6 +135,15 @@ export function needed(course, scheme, target) {
   let x = Math.max(0, Math.floor((((target - r.pts) / (wLeft / 100)) - 1.5) / step) * step);
   while (totalIf(x) < target - 1e-9) x = +(x + step).toFixed(4);
   return { state: "need", score: x, left: names, wLeft };
+}
+
+// Điểm hệ 10 trung bình ứng với một mức GPA: nội suy giữa hai mức gần nhất của quy chế.
+export function scoreFor(gpa, scheme) {
+  if (gpa == null || !scheme) return null;
+  const low = new Map(); for (const b of scheme.bands) low.set(b.gp, Math.min(low.get(b.gp) ?? 99, b.min));
+  const xs = [...low].sort((a, b) => a[0] - b[0]), hi = xs.find(([g]) => g >= gpa - 1e-9), lo = [...xs].reverse().find(([g]) => g <= gpa + 1e-9);
+  if (!hi || !lo) return (hi || lo)[1];
+  return roundTo(hi[0] === lo[0] ? hi[1] : lo[1] + ((gpa - lo[0]) / (hi[0] - lo[0])) * (hi[1] - lo[1]), 1);
 }
 
 // GPA trung bình cần đạt cho số tín chỉ còn lại.

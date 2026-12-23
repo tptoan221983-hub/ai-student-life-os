@@ -69,6 +69,13 @@ export const groupBy = (arr, f) => { const m = new Map(); for (const x of arr) {
 export const vnInt = (x) => (x == null || x === "" ? "" : Number(x).toLocaleString("vi-VN"));
 export const vn = (x) => (x == null || x === "" ? "" : String(x).replace(".", ","));
 export const parseNum = (s) => { if (s === "" || s == null) return null; const x = Number(String(s).trim().replace(",", ".")); return Number.isFinite(x) ? x : null; };
+// Số tiền kiểu Việt Nam: 50000, 50.000, 50,000, 50k, 1tr5, 1,5 triệu. Không hiểu thì null.
+export const MONEY_HINT = "Viết 50000, 50.000, 50k hoặc 1tr5.";
+export const parseMoney = (x) => {
+  const s = norm(x).replace(/\s+/g, "").replace(/(vnd|dong|d)$/, ""), m = s.match(/^(\d+)(?:[.,](\d+))?(k|nghin|ngan|tr|trieu)(\d{1,3})?$/);
+  if (m) { const u = /^t/.test(m[3]) ? 1e6 : 1e3; return Math.round(+`${m[1]}.${m[2] || 0}` * u + (m[4] ? (+m[4].padEnd(3, "0") * u) / 1000 : 0)); }
+  return /^\d+$/.test(s) ? +s : /^\d{1,3}([.,]\d{3})+$/.test(s) ? +s.replace(/[.,]/g, "") : null;
+};
 export const utf8 = (s) => new TextEncoder().encode(s).length;
 export const shuffle = (a) => { const r = [...a]; for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; };
 export const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)));

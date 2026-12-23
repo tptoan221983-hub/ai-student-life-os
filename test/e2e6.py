@@ -1,0 +1,72 @@
+# Kiểm thử đợt xem xét kỹ, phần 2: lịch sử học, khôi phục, trang hỏng, câu trả lời AI khó, tiền Việt, câu báo bận khi không có AI.
+import sys, json, os, tempfile, datetime as dt; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from kit import App
+only = set(sys.argv[1:]); ok = 0; bad = []; errs = App.errs; TMP = tempfile.mkdtemp()
+def t(name, cond, info=""):
+    global ok
+    if cond: ok += 1
+    else: bad.append(name); print("  SAI:", name, str(info)[:600])
+def part(n): return not only or n in only
+def tep(name, data):
+    p = os.path.join(TMP, name); open(p, "wb").write(data if isinstance(data, bytes) else (data if isinstance(data, str) else json.dumps(data)).encode()); return p
+def logs(a): return [x for m in a.rows("pomodoro_sessions").values() for x in m["items"]]
+
+if part("nhatky"): # lịch sử từng lần học: ghi tay, sửa, xóa, hoàn tác; tổng khớp ở mọi nơi
+    a = App(); p, w = a.p, a.w; n0 = len(logs(a)); a.nav("home"); h0 = p.inner_text("main"); a.nav("stats"); b = a.main(); t("có thẻ Các lần học", "Các lần học" in b, b[:300])
+    a.click("main >> text=Ghi giờ học"); a.d("Môn học").select_option("gt"); a.d("Số phút").fill("0"); a.click("dialog button[type=submit]"); t("0 phút thì không lưu", "từ 1 đến 600" in p.inner_text("dialog")); a.d("Ngày").fill("2026-12-24"); a.d("Số phút").fill("45"); a.click("dialog button[type=submit]"); t("ngày mai thì không lưu", "ngày đã qua" in p.inner_text("dialog"))
+    a.d("Ngày").fill("2026-12-22"); a.click("dialog >> text=1 giờ"); a.d("Đã học gì").fill("Làm đề ở thư viện"); a.click("dialog button[type=submit]"); w(600); L = logs(a); m = [x for x in L if x.get("note") == "Làm đề ở thư viện"]; t("đã ghi đúng một lần", len(L) == n0 + 1 and len(m) == 1 and m[0]["min"] == 60 and m[0]["date"] == "2026-12-22" and m[0]["courseId"] == "gt", m)
+    b = a.main(); t("hiện trong danh sách", "Làm đề ở thư viện" in b and "tự ghi" in b, b[:900]); a.click("main >> text=Làm đề ở thư viện"); a.d("Số phút").fill("90"); a.d("Ngày").fill("2026-11-30"); a.click("dialog button[type=submit]"); w(600); m = [x for x in logs(a) if x.get("note") == "Làm đề ở thư viện"]; t("sửa sang tháng khác: chuyển chỗ, không nhân đôi", len(m) == 1 and m[0]["min"] == 90 and m[0]["date"] == "2026-11-30", m)
+    a.click(".seg >> text=Tất cả"); z = p.get_by_label("Xóa lần học Làm đề ở thư viện")
+    for _ in range(12):
+        if z.count(): break
+        a.click("main >> text=/Xem thêm \\d+ lần/")
+    z.click(); w(600); t("xóa", len(logs(a)) == n0); p.locator(".toasts button").last.click(); w(600); t("hoàn tác xóa", len(logs(a)) == n0 + 1); a.end()
+
+if part("khoiphuc"): # tệp sao lưu hỏng, thiếu, lạ
+    a = App(); p, w = a.p, a.w; a.nav("prefs"); F = lambda f: (p.locator("input[type=file][accept*='json']").first.set_input_files(f), w(500)); toast = lambda: p.locator(".toasts").inner_text(); n0 = len(a.rows("tasks"))
+    F(tep("a.json", "không phải json")); t("tệp không phải JSON: báo, không hỏi", not p.locator("dialog").count() and "không đọc được" in toast().lower(), toast())
+    F(tep("b.json", {"app": "khac", "data": {}})); t("tệp của app khác: báo ngay", not p.locator("dialog").count() and "không phải bản sao lưu" in toast(), toast())
+    F(tep("c.json", {"app": "ai-student-life-os", "version": 1, "at": "x", "data": {"tasks": None, "la": {"x": {}}}})); t("sao lưu trống: báo, không hỏi", not p.locator("dialog").count() and "không có dữ liệu" in toast(), toast())
+    F(tep("d.json", {"app": "ai-student-life-os", "version": 9, "at": "x", "data": {"tasks": {"a": {}}}})); t("bản mới hơn: báo", "bản app mới hơn" in toast(), toast())
+    F(tep("e.json", {"app": "ai-student-life-os", "version": 1, "data": {"tasks": {"kp1": {"title": "Việc trong bản sao lưu", "type": "hw", "status": "todo", "due": "2026-12-30", "dueTime": "20:00", "pri": 2, "est": 60, "docs": [], "members": [], "courseId": ""}, "hong": 5, "a/b": {}}, "transactions": None, "bang-la": {"x": {"y": 1}}}})); x = p.inner_text("dialog"); t("thiếu ngày: nói rõ, không hiện Invalid Date", "không ghi ngày" in x and "Invalid" not in x and "1 bản ghi" in x and "2 dòng hỏng" in x, x)
+    a.click("dialog button[type=submit]"); w(700); t("khôi phục đúng dòng tốt, giữ dữ liệu cũ", len(a.rows("tasks")) == n0 + 1 and "kp1" in a.rows("tasks") and "bang-la" not in json.dumps(list(a.k.db())), len(a.rows("tasks")))
+    # đang xem dữ liệu mẫu: xóa không đụng dữ liệu thật; khôi phục thì ghi vào kho thật
+    a.js("const s = await import('./js/start.js'); await s.enterDemoMode();"); a.nav("prefs"); a.click("main >> text=Xóa toàn bộ dữ liệu"); t("dữ liệu mẫu: không cho xóa, nói rõ", not p.locator("dialog").count() and "dữ liệu mẫu" in toast(), toast())
+    F(tep("g.json", {"app": "ai-student-life-os", "version": 1, "at": "2026-12-20T01:00:00Z", "data": {"tasks": {"kp2": {"title": "Khôi phục khi xem mẫu", "type": "hw", "status": "todo", "due": "", "pri": 2, "est": 60, "docs": [], "members": [], "courseId": ""}}}})); x = p.inner_text("dialog"); t("nói trước là đóng dữ liệu mẫu", "Dữ liệu mẫu sẽ đóng lại" in x, x); a.click("dialog button[type=submit]"); w(700); t("khôi phục vào kho thật", "kp2" in a.rows("tasks") and "Đang xem dữ liệu mẫu" not in p.inner_text("body")); a.end()
+
+if part("hong"): # một bản ghi hỏng không làm đứng cả app
+    a = App(); p, w = a.p, a.w; a.nav("home"); a.js("await st.put('transactions', { id: '2026-12', items: 5 }); await st.settled();"); a.nav("life"); b = p.inner_text("body"); t("trang hỏng báo tại chỗ", "Trang này gặp lỗi" in b and "Dữ liệu của bạn vẫn còn" in b, b[:300])
+    a.nav("tasks"); b = p.inner_text("body"); t("trang khác vẫn dùng được", "Bài tập chương 2" in b and "Trang này gặp lỗi" not in b, b[:300]); a.nav("life"); a.click("main >> text=Xuất toàn bộ"); w(700); t("xuất được dữ liệu từ trang hỏng", any(k.startswith("sao-luu") for k in a.k.dl), list(a.k.dl))
+    a.js("await st.del('transactions', '2026-12'); await st.settled();"); a.click("main button:has-text('Thử lại')"); w(500); t("bỏ bản ghi hỏng rồi thử lại thì trang về bình thường", "Trang này gặp lỗi" not in p.inner_text("body") and "Ngân sách" in p.inner_text("body"))
+    one = lambda: (p.locator("main").count(), p.locator(".bar h1").all_inner_texts()); a.js("await st.put('transactions', { id: '2026-12', items: 5 }); await st.settled();"); t("hỏng khi đang mở trang: phần cũ được gỡ sạch", one() == (1, ["Trang này gặp lỗi"]), one()); a.nav("tasks"); t("sang trang khác không sót phần hỏng", one() == (1, ["Việc và deadline"]), one()); a.js("await st.del('transactions', '2026-12'); await st.settled();")
+    p.evaluate("""async () => { const u = await import('./js/ui.js'), { html, useState, Dialog } = u; let boom; window.__boom = () => boom(1); u.openModal(({ close }) => { const [x, f] = useState(0); boom = f; if (x) throw new Error('hỏng giữa chừng'); return html`<${Dialog} title="Khung thử" close=${close}><p>đang mở</p><//>`; }); }"""); w(300); t("khung thử mở được", p.locator("dialog[open]").count() == 1); p.evaluate("window.__boom()"); w(500); t("khung hỏng giữa chừng: không kẹt lại che màn hình", p.locator("dialog").count() == 0, p.locator("dialog").count())
+    p.evaluate("""async () => { const u = await import('./js/ui.js'); u.openModal(() => { throw new Error('thử hỏng khung'); }); }"""); w(500); t("khung hỏng tự đóng, app còn nguyên", "Khung này gặp lỗi" in p.locator(".toasts").inner_text() and p.locator("main").count() == 1 and not p.locator("dialog").count(), p.inner_text("body")[:300]); a.k.err.clear(); a.end()
+
+HARD = """(R) => { const old = window.__ai; window.__ai = (t, o) => { for (const [k, v] of R) if (t.includes(k)) return typeof v === 'string' ? v : JSON.stringify(v); return old(t, o); }; }"""
+if part("aikho"): # câu trả lời AI viết khác khuôn
+    a = App(); p, w = a.p, a.w; js = lambda c, x=None: a.js("const A = await import('./js/agents.js'); const c = d.course('dstt'), H = d.chapters('dstt'); " + c, x)
+    p.evaluate(HARD, [["chấm bài môn", {"results": [{"i": 1, "pts": 1.5, "wrong": "Sai dấu", "tip": ""}, {"i": 2, "pts": "không chấm được"}, {"i": 3, "pts": ["0.5đ", {"pts": 1}]}]}]])
+    r = js("""const q = (n) => ({ id: 'q' + n, type: 'essay', q: 'Đề ' + n, rubric: [{ c: 'a', pts: 1 }, { c: 'b', pts: 1 }], ans: '', k: [], steps: [] }); return A.gradeEssays(c, [1, 2, 3].map((n) => ({ q: q(n), a: 'bài làm' })));""")
+    t("chấm chỉ có tổng: giữ tổng, không bịa điểm từng ý", r[0]["got"] == 1.5 and r[0]["pts"] is None, r); t("không đọc được điểm: để chưa chấm, không cho 0", r[1] is None, r); t("điểm viết kèm chữ", r[2]["pts"] == [0.5, 1] and r[2]["got"] == 1.5, r)
+    p.evaluate(HARD, [["Exam Agent, soạn đề", {"questions": [{"i": 1, "q": "Câu có đáp án là chữ?", "o": ["A. một", "B. hai", "C. ba", "D. bốn"], "k": "B", "w": ["", "đúng", "", ""]}, {"i": 2, "q": "Câu không rõ đáp án?", "o": ["một", "hai", "ba", "bốn"], "k": "E"}, {"i": 3, "q": "Đúng hay sai?", "k": "đúng"}, {"i": 4, "q": "Điền ____", "k": "ma trận"}]}]])
+    r = js("""const T = H.flatMap((h) => h.topics.map((t) => ({ t, h }))).slice(0, 2); const x = await A.makeQuestions({ course: c, topics: T, n: 4, types: ['mcq', 'mcq', 'tf', 'fill'], level: 2 }); return x;"""); its = {q["q"]: q for q in r["items"]}
+    q = its.get("Câu có đáp án là chữ?"); t("đáp án ghi bằng chữ B: vẫn đúng phương án", q and q["o"][q["k"]] == "hai" and q["w"][q["k"]] == "đúng", q); t("đáp án không rõ: bỏ câu, không lưu câu không có đáp án", "Câu không rõ đáp án?" not in its and all(x.get("k") not in (-1, None) for x in r["items"]), list(its)); t("đúng/sai và điền khuyết viết khác khuôn", its.get("Đúng hay sai?", {}).get("k") is True and its.get("Điền ____", {}).get("k") == ["ma trận"], its)
+    p.evaluate(HARD, [["chuyên đọc đề cương", {"kind": "syllabus", "course": {"name": "Môn thử", "code": None, "credits": "3 tín chỉ", "goals": [{"t": "Mục tiêu 1"}, None], "outcomes": ["Chuẩn 1", {"code": "L2", "t": "Chuẩn 2", "p": "trang 2"}], "assess": [{"name": "Quá trình", "w": "30%"}, {"name": "Cuối kỳ", "w": "70%"}, None]}, "chapters": [{"no": "Chương 1", "title": "Mở đầu", "topics": [{"title": "Khái niệm", "p": "trang 2–3", "min": "45 phút", "pri": "3"}, {"title": "Không rõ trang", "p": "không ghi"}, None]}, None], "match": None, "rel": [None]}]])
+    r = js("""return A.outline({ id: 'moi', name: 'Môn thử' }, { id: 'tl', name: 'a.pdf', unit: 'pdf' }, [{ p: 1, text: 'một' }, { p: 2, text: 'hai' }, { p: 3, text: 'ba' }]);"""); i, tp = r["info"], r["chapters"][0]["topics"]
+    t("đề cương: tín chỉ, tỉ trọng viết kèm chữ", i["credits"] == 3 and [x["w"] for x in i["assess"]] == [30, 70], i); t("đề cương: phần tử trống và khung bọc không làm hỏng", i["goals"] == ["Mục tiêu 1"] and [x["t"] for x in i["outcomes"]] == ["Chuẩn 1", "Chuẩn 2"] and len(r["chapters"]) == 1 and len(tp) == 2, r); t("trang viết kèm chữ, trang không rõ thì không gắn nguồn", tp[0]["src"] == [{"d": "tl", "p": 2, "to": 2}] and tp[0]["min"] == 45 and tp[1]["src"] == [], tp)
+    p.evaluate(HARD, [["Đọc thời khóa biểu", {"items": [{"title": "Cơ học", "days": 2, "start": "7h", "end": "9h30", "from": "24/12/2026", "to": "2026-02-30"}, {"title": "Sai giờ", "days": [9, 3], "start": "25:99", "end": "x"}]}], ["Chuyển thành khoảng thời gian bận", {"intent": "busy", "items": [{"date": "2026-12-25", "start": "19h", "end": "21h30"}, {"date": "2026-12-26", "start": "?", "end": "21:00"}]}], ["Xếp loại tài liệu", {"cat": "slide", "course": "Giải tích 1"}]])
+    r = js("return [await A.readTimetable({ text: 'x' }), await A.parseBusyAI('câu khó'), await A.classify('a.pdf', 'x', d.courses())];"); x = r[0]["items"]
+    t("thời khóa biểu: 7h, ngày sai", x[0]["days"] == [2] and x[0]["start"] == "07:00" and x[0]["end"] == "09:30" and x[0]["from"] == "2026-12-24" and x[0]["to"] == "" and x[1]["start"] == "" and x[1]["days"] == [3], x); t("câu bận: bỏ mục không rõ giờ", r[1]["items"] == [{"date": "2026-12-25", "start": 1140, "end": 1290}], r[1]); t("xếp loại: AI trả tên môn", r[2]["courseId"] == "gt", r[2]); a.end()
+
+if part("tien"): # tiền viết kiểu Việt Nam
+    a = App(); p, w = a.p, a.w; a.nav("life"); a.click("main >> text=Thêm khoản"); a.d("Số tiền (đồng)").fill("5o k"); t("không hiểu thì nói cách viết, không cho lưu", "50k" in p.inner_text("dialog") and p.locator("dialog button[type=submit]").is_disabled()); a.d("Số tiền (đồng)").fill("50,000"); t("50,000 là năm mươi nghìn", "50.000 đ" in p.inner_text("dialog"), p.inner_text("dialog")[:300]); a.d("Số tiền (đồng)").fill("1tr5"); t("1tr5", "1.500.000 đ" in p.inner_text("dialog")); a.d("Ghi chú").fill("Tiền trọ thử"); a.click("dialog button[type=submit]"); w(500); x = [i for m in a.rows("transactions").values() for i in m["items"] if i.get("note") == "Tiền trọ thử"]; t("lưu đúng số", x and x[0]["amount"] == 1500000, x)
+    a.click("main .tabs >> text=Làm thêm"); a.click("main >> text=Thêm ca làm"); a.d("Tên").fill("Ca phụ quán"); a.d("Lương mỗi giờ (đồng)").fill("25.000"); a.click("dialog button[type=submit]"); w(700); x = [e for e in a.rows("timetables").values() if e.get("title") == "Ca phụ quán"]; t("lương 25.000 không thành 25 đồng", x and x[0]["wage"] == 25000, x)
+    if p.locator("dialog").count(): p.keyboard.press("Escape"); w()
+    p.locator("main .link", has_text="Ca phụ quán").first.click(); w(); t("mở lại thấy đúng số", a.d("Lương mỗi giờ (đồng)").input_value() == "25.000", a.d("Lương mỗi giờ (đồng)").input_value()); a.end()
+
+if part("khongai"): # không gọi được AI: câu báo bận trong khung trợ lý vẫn dẫn tới lịch mới
+    a = App(); p, w = a.p, a.w; p.evaluate("window.__mock.noAI = true"); a.nav("home")
+    for q, want in [("Tối nay tôi bận từ 19:00 đến 21:00", "Xem lịch mới"), ("Tôi chưa hoàn thành bài tập hôm qua", "Xem lịch mới"), ("Ngày mai tôi muốn nghỉ học", "Xem lịch mới")]:
+        p.get_by_label("Hỏi AI").first.click(); w(500); p.locator(".drawer textarea").fill(q); p.keyboard.press("Enter"); w(900); b = p.locator(".drawer .msg").last.inner_text(); t(f"“{q}” có nút xem lịch mới", want in b, b); p.locator(".drawer .msg").last.locator("button", has_text=want).click(); w(600); x = p.inner_text("dialog"); t(f"“{q}” mở lịch mới, chưa áp dụng", "Áp dụng lịch mới" in x or "Đánh dấu bận" in x or "Lưu giờ bận" in x or "nghỉ" in x.lower(), x[:300]); p.locator("dialog").last.get_by_label("Đóng").click(); w(300); p.locator(".drawer").get_by_label("Đóng").click(); w(300)
+    a.end()
+print(f"ĐẠT {ok}, SAI {len(bad)}", bad); print("Lỗi trong console:", errs[:5])

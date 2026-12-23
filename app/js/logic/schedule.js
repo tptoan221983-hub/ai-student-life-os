@@ -11,6 +11,9 @@ export const KINDS = {
   busyflex: { label: "Bận linh hoạt", tone: "gray" },
 };
 
+// "C3-401" của lớp học hoặc phòng thi thành "phòng C3-401"; sân bóng, thư viện, "phòng A1" thì giữ đúng chữ đã nhập.
+export const roomText = (kind, room) => { const r = String(room || "").trim(); return ["class", "exam"].includes(kind) && /^([A-Za-z]{1,3}\d?[-. ]?)?\d/.test(r) ? `phòng ${r}` : r; };
+
 // Trải sự kiện (một lần hoặc lặp tuần) thành từng buổi trong [from, to]. Ca qua đêm tách thành hai ngày.
 export function occurrences(events, from, to) {
   const out = [];

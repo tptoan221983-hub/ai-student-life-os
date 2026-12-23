@@ -14,7 +14,7 @@ export function fixEscapes(s) {
     const n = s[i + 1] ?? "";
     if (n === '"' || n === "\\" || n === "/") { out += c + n; i++; continue; }
     if (n === "u" && /^[0-9a-fA-F]{4}/.test(s.slice(i + 2, i + 6))) { out += "\\u"; i++; continue; }
-    if ("bfnrt".includes(n)) { const w = s.slice(i + 1, i + 16).match(/^[A-Za-z]+/)[0]; if (!TEX.has(w)) { out += c + n; i++; continue; } }
+    if (n && "bfnrt".includes(n)) { const w = s.slice(i + 1, i + 16).match(/^[A-Za-z]+/)[0]; if (!TEX.has(w)) { out += c + n; i++; continue; } }
     out += "\\\\";
   }
   return out;

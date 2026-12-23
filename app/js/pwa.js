@@ -12,6 +12,7 @@ if (sw) {
   const had = !!sw.controller; let gone = false;
   // Đổi sang bản mới chỉ khi người dùng bấm, để không mất chữ đang gõ.
   const tell = (w) => toast("App có bản mới", { action: "Cập nhật", ms: 60000, run: async () => { await settled(); if (!unsaved()) w.postMessage("skip"); } });
+  sw.addEventListener("message", (e) => { if (e.data?.go) location.hash = e.data.go; }); // bấm vào thông báo thì mở đúng trang
   sw.addEventListener("controllerchange", () => { if (had && !gone) { gone = true; location.reload(); } });
   sw.register("sw.js").then((r) => {
     if (!r) return; // trình duyệt tắt chế độ ngoại tuyến

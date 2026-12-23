@@ -59,14 +59,14 @@ export function TabBar({ r }) {
 export function Page({ title, back, actions, children }) {
   useStore(); const un = notis().filter((n) => !n.read).length;
   useEffect(() => { document.title = `${title} | AI Student Life OS`; }, [title]);
-  return html`<div class="bar">${back && html`<a class="ib" href=${"#" + back} aria-label="Quay lại"><${Icon} n="arrow-left" /></a>`}<div class="t"><h1 class="cut">${title}</h1></div><${Sync} />
+  return html`<header class="bar">${back && html`<a class="ib" href=${"#" + back} aria-label="Quay lại"><${Icon} n="arrow-left" /></a>`}<div class="t"><h1 class="cut">${title}</h1></div><${Sync} />
     <${IB} icon="message-square-text" label="Hỏi AI" onClick=${() => askAI()} />
     <a class="ib" href="#notices" aria-label=${`Thông báo, ${un} chưa đọc`}><${Icon} n="bell" />${un > 0 && html`<span class="dot">${un > 99 ? "99+" : un}</span>`}</a>
-    <claude-share hidden><button type="button" class="ib" aria-label="Chia sẻ trang" title="Chia sẻ trang"><${Icon} n="share-2" /></button></claude-share></div>
+    <claude-share hidden><button type="button" class="ib" aria-label="Chia sẻ trang" title="Chia sẻ trang"><${Icon} n="share-2" /></button></claude-share></header>
     ${S.mode === "demo" && html`<div class="banner" role="status"><${Icon} n="info" /><span class="grow"><b>Đang xem dữ liệu mẫu.</b><span class="nos"> Mọi thứ ở đây là ví dụ, không lưu và không trộn với dữ liệu thật của bạn.</span></span><${Btn} sm onClick=${() => { exitDemo(); go("home"); }}>Thoát dữ liệu mẫu<//></div>`}
     ${S.deny && html`<div class="banner rose" role="status"><${Icon} n="cloud-off" /><span class="grow"><b>Thay đổi chưa lưu được vào tài khoản này.</b> Nếu trang được chia sẻ cho bạn với quyền chỉ xem, hãy xin quyền sử dụng hoặc tạo bản của riêng bạn.</span><${Btn} sm onClick=${() => import("./start.js").then((m) => m.enterDemoMode())}>Xem dữ liệu mẫu<//></div>`}
     <${StoreNotes} />
-    ${actions && html`<div class="row wrap" style="margin-bottom:16px">${actions}</div>`}
+    ${actions && html`<section class="row wrap" style="margin-bottom:16px" aria-label="Thao tác">${actions}</section>`}
     <main>${children}</main>`;
 }
 export const hello = () => { const h = new Date().getHours(), n = profile().name; return `${h < 11 ? "Chào buổi sáng" : h < 14 ? "Chào buổi trưa" : h < 18 ? "Chào buổi chiều" : "Chào buổi tối"}${n ? ", " + n : ""}`; };
