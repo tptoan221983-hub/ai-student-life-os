@@ -5,7 +5,7 @@ import { notis, openTasks, profile } from "./data.js";
 import { today } from "./util.js";
 
 export const NAV = [["home", "layout-dashboard", "Hôm nay"], ["timetable", "calendar-days", "Thời khóa biểu"], ["plan", "route", "Kế hoạch học"], ["courses", "book-open", "Môn học"], ["practice", "clipboard-pen-line", "Luyện đề"], ["tasks", "list-checks", "Việc và deadline"], ["grades", "graduation-cap", "Điểm và GPA"], ["documents", "folder", "Tài liệu"], ["life", "compass", "Đời sống"], ["stats", "chart-no-axes-column", "Thống kê"]];
-const GROUP = { course: "courses", topic: "courses", cards: "courses", sheet: "courses", session: "plan", exam: "practice", attempt: "practice", group: "practice", task: "tasks", doc: "documents", exams: "timetable" };
+const GROUP = { course: "courses", topic: "courses", cards: "courses", sheet: "courses", session: "plan", exam: "practice", attempt: "practice", group: "practice", task: "tasks", doc: "documents", exams: "timetable", check: "prefs" };
 export const route = () => { const [name, ...args] = (location.hash.slice(1) || "home").split("-"); return { name, args }; };
 export const useRoute = () => { const [r, set] = useState(route()); useEffect(() => { const f = () => { set(route()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []); return r; };
 

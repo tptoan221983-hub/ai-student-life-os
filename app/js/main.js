@@ -22,9 +22,10 @@ import Stats from "./pages/analytics.js";
 import Notices from "./pages/notices.js";
 import Sheet from "./pages/sheet.js";
 import Group from "./share.js";
+import Check from "./pages/check.js";
 import * as TM from "./timer.js";
 
-const PAGES = { home: Home, timetable: Timetable, exams: Exams, plan: Plan, session: Session, courses: Courses, course: Course, topic: Topic, cards: Cards, practice: Practice, exam: Exam, attempt: Attempt, tasks: Tasks, task: Tasks, grades: Grades, documents: Documents, doc: Doc, life: Life, stats: Stats, notices: Notices, prefs: Prefs, sheet: Sheet, group: Group };
+const PAGES = { home: Home, timetable: Timetable, exams: Exams, plan: Plan, session: Session, courses: Courses, course: Course, topic: Topic, cards: Cards, practice: Practice, exam: Exam, attempt: Attempt, tasks: Tasks, task: Tasks, grades: Grades, documents: Documents, doc: Doc, life: Life, stats: Stats, notices: Notices, prefs: Prefs, sheet: Sheet, group: Group, check: Check };
 
 function Running({ r }) { const [, f] = useState(0); useEffect(() => TM.onTimer(() => f((v) => v + 1)), []); const t = TM.T; if (!t.on || (r.name === "session" && r.args[0] === t.ctx?.sessionId)) return null; const l = TM.leftMs(); return html`<div style="position:fixed;right:20px;bottom:88px;z-index:25" class="card row"><${Icon} n="timer" /><a class="link num b" href=${t.ctx?.sessionId ? `#session-${t.ctx.sessionId}` : "#plan"}>${t.phase === "rest" ? "Nghỉ" : "Đang học"} ${String(Math.floor(l / 60000)).padStart(2, "0")}:${String(Math.floor(l / 1000) % 60).padStart(2, "0")}</a><${Btn} sm onClick=${TM.pause}>Dừng<//></div>`; }
 
@@ -33,7 +34,7 @@ function App() {
   useEffect(() => { setAssistantOpener((text) => setAi({ text, k: Date.now() })); }, []);
   if (S.mode === "boot") return html`<div class="welcome"><h1>Hôm nay học gì, học ở trang nào, làm bài nào</h1><p class="ink2">${S.slow ? "Kết nối kho dữ liệu lâu hơn thường lệ. Vẫn đang thử, bạn chưa cần tải lại." : "Đang mở kho dữ liệu của bạn…"}</p><div class="sk" style="height:180px"></div><div class="sk" style="height:90px"></div></div>`;
   const fresh = ready("settings", "semesters", "courses", "profile"), empty = fresh && !settings().onboarded && !list("semesters").length && !list("courses").length;
-  if (empty && S.mode !== "demo") return html`<${Welcome} /><${Modals} /><${Toasts} />`;
+  if (empty && S.mode !== "demo" && r.name !== "check") return html`<${Welcome} /><${Modals} /><${Toasts} />`;
   const P = PAGES[r.name] || Home;
   return html`<div class="app"><${Side} r=${r} /><div class="main"><${P} key=${r.name + (["course"].includes(r.name) ? r.args[0] : r.args.join("-"))} args=${r.args} name=${r.name} /></div></div><${TabBar} r=${r} />${ai && html`<${Drawer} key=${ai.k} first=${ai.text} close=${() => setAi(null)} />`}<${Running} r=${r} /><${Modals} /><${Toasts} />`;
 }

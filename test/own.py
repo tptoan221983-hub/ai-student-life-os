@@ -1,5 +1,5 @@
 # Kiểm thử bản chạy ngoài Claude (GitHub Pages): kho trên thiết bị, mất mạng, khóa API riêng, sao lưu.
-# Dùng: python3 test/own.py [tên phần...]  (luu, offline, ai, xoa, cu)
+# Dùng: python3 test/own.py [tên phần...]  (luu, offline, ai, xoa, cu, kiem)
 import sys, os, json, threading, functools, http.server, datetime as dt
 from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE); MAU = os.path.join(HERE, "mau"); PRE = "/ai-student-life-os/"
@@ -104,5 +104,12 @@ if part("xoa"):
 if part("cu"):
     c = ctx(); c.add_init_script("if(!sessionStorage.x){sessionStorage.x=1;localStorage.setItem('slos:v1',JSON.stringify({settings:{main:{onboarded:true}},semesters:{s1:{name:'HK cũ',order:1}},profile:{main:{name:'Cũ',semesterId:'s1'}},courses:{c1:{name:'Môn lưu kiểu cũ',semesterId:'s1',credits:3,comps:[],status:'active',color:0,createdAt:1}}}))}"); p = page(c, "#courses"); t("dữ liệu kiểu cũ được chuyển sang", "Môn lưu kiểu cũ" in p.inner_text("main") and p.evaluate("localStorage.getItem('slos:v1')") is None, p.inner_text("body")[:200]); c.close()
     c = ctx(); c.add_init_script("indexedDB.open=()=>{const r={};setTimeout(()=>{r.error=new DOMException('x','SecurityError');r.onerror?.()});return r}"); p = page(c); t("trình duyệt chặn kho thì cảnh báo, app vẫn chạy", "không cho lưu lâu dài" in p.inner_text("body"), p.inner_text("body")[:300]); start(p); t("vẫn dùng tạm được", p.locator(".app").count() == 1 and "không cho lưu lâu dài" in p.inner_text(".banner")); c.close()
+if part("kiem"):
+    for w, h, m in ((375, 812, True), (1366, 860, False)):
+        c = ctx(w=w, h=h, is_mobile=m, has_touch=m); p = page(c); start(p); nav(p, "check"); p.click("text=Chỉ thử app, không gọi AI")
+        for _ in range(60):
+            p.wait_for_timeout(500)
+            if p.locator("text=Xong.").count(): break
+        x = p.inner_text("main"); t(f"trang tự kiểm tra đạt hết ở bề rộng {w}", "lỗi 0" in x and "15 hộp thoại hiện đủ" in x and len(rows(p, "courses")) == 0, x[-900:]); c.close()
 br.close(); pw.stop(); srv.shutdown()
 print(f"ĐẠT {ok}, SAI {len(bad)}", bad); print("Lỗi console:", [e for e in errs if "favicon" not in e][:8])

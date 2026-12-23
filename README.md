@@ -43,6 +43,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | `app/js/agents.js` | Tám agent và mọi lời gọi Claude |
 | `app/js/chat.js` | Lưu và cuộn các cuộc trò chuyện với Tutor và trợ lý |
 | `app/js/connect.js` | Đọc Google Drive và Gmail qua kết nối của tài khoản Claude |
+| `app/js/pages/check.js`, `app/check/` | Trang tự kiểm tra (Tùy chỉnh, Tự kiểm tra) và tài liệu ví dụ của nó |
 | `app/js/voice.js` | Nghe bài giảng và nói thay gõ |
 | `app/js/share.js` | Học nhóm: xuất đề, bộ thẻ thành tệp HTML, nhận kết quả |
 | `app/js/pages/` | Các trang giao diện |
