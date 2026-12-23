@@ -1,6 +1,6 @@
 // Tám agent của ứng dụng. Mỗi agent có chỉ dẫn riêng, cùng đọc và ghi qua một kho dữ liệu (store.js).
 // Agent không tự sửa dữ liệu chính thức: kết quả luôn là bản nháp để sinh viên xác nhận, trừ nội dung học do chính AI tạo.
-import { use, list, get, load, store, mutate } from "./store.js";
+import { use, list, get, load, store, mutate, inClaude } from "./store.js";
 import { uid, today, ymd, dayName, addDays, cut, norm, utf8, monthKey, shuffle, groupBy, sum } from "./util.js";
 import { parseJson } from "./logic/json.js";
 import { buildIndex, search, matchRate } from "./logic/search.js";
@@ -33,9 +33,14 @@ const COPY = {
   empty_completion: "Claude không trả lời được. Thử yêu cầu ngắn hơn.",
   invalid_json: "Kết quả AI trả về không đúng định dạng. Bấm thử lại.",
   cancelled: "Đã dừng.",
+  // Bản chạy ngoài Claude, dùng khóa API riêng.
+  bad_key: "Khóa Claude API không đúng hoặc đã bị thu hồi. Nhập lại trong Tùy chỉnh, mục AI.",
+  no_credit: "Tài khoản Claude API đã hết tiền. Nạp thêm ở platform.claude.com rồi thử lại.",
+  offline: "Không có mạng, hoặc mạng này chặn api.anthropic.com. Kiểm tra mạng rồi thử lại.",
 };
+const NOKEY = "Bản này chạy ngoài Claude nên cần khóa Claude API riêng để dùng AI. Thêm khóa trong Tùy chỉnh, mục AI. Các phần khác vẫn dùng được.";
 const OURS = ["old", "type", "locked", "broken", "empty", "gone"]; // lỗi của tệp, đã có câu giải thích riêng
-export const aiError = (e) => COPY[e?.code] || (OURS.includes(e?.code) && e.message) || (e?.code ? "Kết nối tới Claude bị gián đoạn. Thử lại." : e?.message || "Có lỗi không xác định.");
+export const aiError = (e) => (e?.code === "no_ai" && !inClaude() ? NOKEY : COPY[e?.code]) || (OURS.includes(e?.code) && e.message) || (e?.code ? "Kết nối tới Claude bị gián đoạn. Thử lại." : e?.message || "Có lỗi không xác định.");
 export const aiReady = async () => !!(await use("sample"));
 export const canSeeImages = async () => { const s = await use("sample"); if (!s) return null; const l = await s.limits().catch(() => null); return l?.images || null; };
 

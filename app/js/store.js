@@ -1,10 +1,15 @@
 // Kho dữ liệu thống nhất cho mọi trang và mọi agent.
 // Dữ liệu thật: DB của Claude, nhánh riêng data/users/<id>/os/<bảng>/<id>, chỉ chủ tài khoản đọc được.
-// Dữ liệu mẫu: chỉ nằm trong bộ nhớ, không bao giờ ghi vào DB.
+// Chạy ngoài Claude: IndexedDB của trình duyệt này (device.js).
+// Dữ liệu mẫu: chỉ nằm trong bộ nhớ, không bao giờ ghi vào kho.
 import { uid, clone } from "./util.js";
+import { openDevice } from "./device.js";
 
 const nsCache = {};
-export const use = (n) => (nsCache[n] ||= globalThis.claude?.use ? Promise.resolve().then(() => claude.use(n)).catch(() => null) : Promise.resolve(null));
+export const inClaude = () => !!globalThis.claude?.use;
+// Ngoài Claude chỉ còn AI, và chỉ khi người dùng đã nhập khóa API của mình.
+const alone = async (n) => { if (n !== "sample") return null; const k = await import("./key.js"); return k.key() ? k.sample : null; };
+export const use = (n) => (inClaude() ? (nsCache[n] ||= Promise.resolve().then(() => claude.use(n)).catch(() => null)) : alone(n));
 
 export const S = { mode: "boot", uid: null, ver: 0, saving: 0, failed: [], slow: false, reason: "", deny: false, left: 0 };
 const listeners = new Set();
@@ -53,7 +58,10 @@ function setBackend(b, mode, id = null) {
 }
 
 export async function connect() {
-  if (!globalThis.claude?.use) return localMode("Trang đang mở ngoài Claude. Dữ liệu chỉ lưu trong trình duyệt này và AI không dùng được.");
+  if (!inClaude()) {
+    try { setBackend(await openDevice(), "own"); S.left = 0; } catch (e) { console.warn("Không mở được kho trên thiết bị:", e?.message || e?.code); localMode("Trình duyệt này không cho lưu lâu dài, có thể do đang mở cửa sổ ẩn danh. Những gì nhập ở đây có thể mất khi đóng trang."); }
+    return;
+  }
   const slow = setTimeout(() => { S.slow = true; bump(); }, 8000);
   const [db, user] = await Promise.all([use("db"), use("user")]);
   const id = user ? await user.id().catch(() => null) : null;
@@ -191,7 +199,8 @@ export function mutate(n, id, fn) {
 }
 export const patch = (n, id, x) => mutate(n, id, (d) => (d ? { ...d, ...x } : undefined));
 // Còn thay đổi thật chưa vào kho (kể cả khi đang xem dữ liệu mẫu) thì phải hỏi trước khi đóng trang.
-export const unsaved = () => [...pend.values()].some((p) => p.be.kind === "real") || [be, back?.be].some((b) => b?.kind === "real" && b.failed.length > 0);
+const solid = (b) => b?.kind === "real" || b?.kind === "own";
+export const unsaved = () => [...pend.values()].some((p) => solid(p.be)) || [be, back?.be].some((b) => solid(b) && b.failed.length > 0);
 export const cutOff = () => S.mode === "real" && [...cols.values()].some((c) => c.err);
 export const settled = () => Promise.allSettled([...pend.values()].map((p) => p.done));
 export function retryFailed(auto) { const f = be.failed.filter((p) => !auto || !NEVER.includes(p.e?.code)); f.forEach((p) => line(p.n, p.id, p.be, p.big)); S.saving = pend.size; bump(); pump(); return Promise.allSettled(f.map((p) => p.done)); }
@@ -211,7 +220,7 @@ export async function importAll(j, onStep) {
   for (const [n, rows] of Object.entries(j.data)) if (TABLES.includes(n)) for (const [id, v] of Object.entries(rows)) { await tries(() => be.set(n, id, v)); onStep?.(++k); }
   docs.clear(); return k;
 }
-export async function wipe(onStep) { await settled(); be.failed.length = 0; let k = 0; for (const n of TABLES) for (const [id] of await be.all(n)) { await tries(() => be.del(n, id)); onStep?.(++k); } docs.clear(); cols.forEach((c) => c.off?.()); cols.clear(); S.left = 0; tidyBrowser(); bump(); return k; }
+export async function wipe(onStep) { await settled(); be.failed.length = 0; let k = 0; for (const n of TABLES) for (const [id] of await be.all(n)) { await tries(() => be.del(n, id)); onStep?.(++k); } if (S.mode === "own") await be.clearFiles(); docs.clear(); cols.forEach((c) => c.off?.()); cols.clear(); S.left = 0; tidyBrowser(); bump(); return k; }
 // Xóa cả phần để trong trình duyệt này (bản tạm, đồng hồ, bộ lọc), chỉ giữ lựa chọn sáng tối.
 function tidyBrowser() { try { for (const k of Object.keys(localStorage)) if (k.startsWith("slos:") && k !== "slos:mode") localStorage.removeItem(k); } catch { /* trình duyệt chặn */ } }
 
@@ -224,6 +233,7 @@ const b64 = async (blob) => { const u = new Uint8Array(await blob.arrayBuffer())
 const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
 
 export async function saveFile(file) {
+  if (S.mode === "own") { const id = "own" + uid(); await be.putFile(id, file); return { asset: id, wrap: false }; }
   if (S.mode !== "real") { const id = "mem" + uid(); mem.set(id, file); return { asset: id, wrap: false }; }
   const A = await use("assets");
   if (!A) { const id = "mem" + uid(); mem.set(id, file); return { asset: id, wrap: false, temp: true }; } // người được chia sẻ không có kho tệp: chỉ giữ chữ, tệp gốc mở được trong phiên này
@@ -235,16 +245,22 @@ export async function saveFile(file) {
 export async function fileBlob(v) {
   if (mem.has(v.asset)) return mem.get(v.asset);
   if (!v.asset || v.asset.startsWith("mem")) throw { code: "gone", message: "Tệp gốc không còn trong phiên này." };
+  if (S.mode === "own" || v.asset.startsWith("own")) {
+    const b = S.mode === "own" && v.asset.startsWith("own") ? await be.getFile(v.asset) : null; if (b) return b;
+    throw { code: "gone", message: "Tệp gốc không nằm trong bản sao lưu. Bấm tải phiên bản mới và chọn lại tệp này để mở được trang gốc." };
+  }
   const r = await fetch("/_blob/" + v.asset);
   if (!r.ok) throw { code: "gone", message: "Không tải được tệp gốc từ kho." };
   if (!v.wrap) return new Blob([await r.arrayBuffer()], { type: v.type });
   const j = await r.json(); return new Blob([unb64(j.b64)], { type: j.type || v.type });
 }
-export async function dropFile(id) { if (mem.delete(id) || S.mode !== "real") return; const A = await use("assets"); if (A) await A.delete(id); }
-export async function usage() { if (S.mode !== "real") return null; const A = await use("assets"); if (!A) return null; try { return (await A.list()).usage; } catch { return null; } }
+export async function dropFile(id) { if (mem.delete(id)) return; if (S.mode === "own") return void (id?.startsWith("own") && (await be.dropFile(id))); if (S.mode !== "real") return; const A = await use("assets"); if (A) await A.delete(id); }
+export async function usage() {
+  if (S.mode === "own") { const e = await navigator.storage?.estimate?.().catch(() => null), files = await be.countFiles().catch(() => 0); return e?.quota ? { files, bytes: e.usage || 0, maxBytes: e.quota } : null; }
+  if (S.mode !== "real") return null; const A = await use("assets"); if (!A) return null; try { return (await A.list()).usage; } catch { return null; } }
 export async function saveAs(filename, data) {
   const D = await use("downloads");
   if (D) { await D.save({ filename, data }); return true; }
-  if (globalThis.claude?.use) throw { code: "unavailable", message: "Chế độ xem này không cho tải tệp." };
+  if (inClaude()) throw { code: "unavailable", message: "Chế độ xem này không cho tải tệp." };
   const a = document.createElement("a"); a.href = URL.createObjectURL(data instanceof Blob ? data : new Blob([data])); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); return true;
 }

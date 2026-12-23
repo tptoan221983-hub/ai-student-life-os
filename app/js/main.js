@@ -1,6 +1,6 @@
 // Khởi động, định tuyến, và nhịp nhắc nhở.
 import { html, render, useStore, useState, useEffect, Toasts, Modals, toast, Btn, Icon, go } from "./ui.js";
-import { S, connect, ready, list, onStore, unsaved, bump } from "./store.js";
+import { S, connect, ready, list, onStore, unsaved, bump, inClaude } from "./store.js";
 import { today } from "./util.js";
 import { Side, TabBar, useRoute, setAssistantOpener } from "./shell.js";
 import { tick, onNoti, systemNoti, settings } from "./data.js";
@@ -50,6 +50,9 @@ let day = today(); const turn = (force) => { if (force || today() !== day) { day
 setInterval(turn, 30000); document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && S.mode !== "boot" && turn(true));
 addEventListener("beforeunload", (e) => { if (unsaved()) e.preventDefault(); });
 addEventListener("error", (e) => console.error("Lỗi giao diện:", e.message, e.filename?.split("/").pop(), e.lineno));
+
+// Ngoài Claude: cài lên màn hình chính, mở được khi mất mạng, tự báo bản mới.
+if (!inClaude()) import("./pwa.js").catch((e) => console.warn("Chưa bật được chế độ ngoại tuyến:", e?.message));
 
 // Bản mới của trang thì nạp lại: nhớ đường dẫn đang mở.
 const hot = globalThis.claude?.hot; hot?.snapshot?.(() => ({ hash: location.hash }));

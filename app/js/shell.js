@@ -24,7 +24,14 @@ async function again() {
 function Sync() {
   if (S.failed.length) return html`<button class="chip t-rose" onClick=${again}><${Icon} n="cloud-off" c="s" />${S.failed.length} thay đổi chưa lưu, thử lại</button>`;
   if (S.mode === "demo") return null;
-  return html`<span class="sync" title=${S.mode === "real" ? "Lưu trong kho riêng của tài khoản Claude" : "Lưu trong trình duyệt này"}><${Icon} n=${cutOff() ? "cloud-off" : S.saving ? "refresh-cw" : "cloud"} c="s" /><span>${S.saving ? "Đang lưu" : cutOff() ? "Đang nối lại" : S.mode === "real" ? "Đã lưu" : "Lưu tạm"}</span></span>`;
+  return html`<span class="sync" title=${S.mode === "real" ? "Lưu trong kho riêng của tài khoản Claude" : S.mode === "own" ? "Lưu trong trình duyệt này, không đồng bộ sang máy khác" : "Lưu tạm trong trình duyệt này"}><${Icon} n=${cutOff() ? "cloud-off" : S.saving ? "refresh-cw" : "cloud"} c="s" /><span>${S.saving ? "Đang lưu" : cutOff() ? "Đang nối lại" : S.mode === "local" ? "Lưu tạm" : "Đã lưu"}</span></span>`;
+}
+// Nhắc một lần ở bản chạy ngoài Claude: dữ liệu nằm ở đâu và làm gì để không mất.
+const SEEN = "slos:note", IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+function Device() {
+  const [off, setOff] = useState(() => { try { return !!localStorage.getItem(SEEN); } catch { return true; } }), home = navigator.standalone || matchMedia("(display-mode: standalone)").matches; if (off) return null;
+  const hide = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* trình duyệt chặn */ } setOff(true); };
+  return html`<div class="banner blue" role="status"><${Icon} n="info" /><span class="grow"><b>Dữ liệu nằm trong trình duyệt này,</b> không đồng bộ sang máy khác. Thỉnh thoảng vào Tùy chỉnh, bấm Xuất toàn bộ để giữ một bản.${IOS && !home && " Trên iPhone, bấm nút Chia sẻ của Safari rồi chọn Thêm vào MH chính: Safari có thể tự xóa dữ liệu của trang web 7 ngày không mở, app trên màn hình chính thì không."}</span><${Btn} sm onClick=${hide}>Đã hiểu<//></div>`;
 }
 // Các tình trạng của kho mà người dùng cần biết và xử lý được ngay.
 export function StoreNotes() {
@@ -34,6 +41,7 @@ export function StoreNotes() {
   const retry = async () => { setBusy("reach"); const ok = await reach(); setBusy(""); toast(ok ? "Đã kết nối kho dữ liệu của tài khoản" : "Vẫn chưa kết nối được", { err: !ok }); };
   return html`${stuck() && html`<div class="banner rose" role="alert"><${Icon} n="cloud-off" /><span class="grow"><b>Chưa đọc được dữ liệu của bạn.</b> Có thể mạng đang yếu. Dữ liệu trong tài khoản vẫn còn nguyên.</span><${Btn} sm onClick=${reconnect}>Thử lại<//></div>`}
     ${S.left > 0 && html`<div class="banner" role="status"><${Icon} n="info" /><span class="grow">Trình duyệt này còn <b>${S.left} mục</b> nhập lúc chưa kết nối được tài khoản.</span><${Btn} sm onClick=${drop} disabled=${!!busy}>Xóa bản tạm<//><${Btn} sm kind="pri" busy=${busy === "move"} onClick=${move}>Chuyển vào tài khoản<//></div>`}
+    ${S.mode === "own" && html`<${Device} />`}
     ${S.mode === "local" && html`<div class="banner"><${Icon} n="cloud-off" /><span class="grow">${S.reason}</span>${globalThis.claude?.use && html`<${Btn} sm busy=${busy === "reach"} onClick=${retry}>Kết nối lại<//>`}</div>`}`;
 }
 
@@ -54,7 +62,7 @@ export function Page({ title, back, actions, children }) {
   return html`<div class="bar">${back && html`<a class="ib" href=${"#" + back} aria-label="Quay lại"><${Icon} n="arrow-left" /></a>`}<div class="t"><h1 class="cut">${title}</h1></div><${Sync} />
     <${IB} icon="message-square-text" label="Hỏi AI" onClick=${() => askAI()} />
     <a class="ib" href="#notices" aria-label=${`Thông báo, ${un} chưa đọc`}><${Icon} n="bell" />${un > 0 && html`<span class="dot">${un > 99 ? "99+" : un}</span>`}</a>
-    <claude-share style="--claude-background:transparent;--claude-color:var(--ink2);--claude-radius:8px;--claude-height:36px"></claude-share></div>
+    <claude-share hidden><button type="button" class="ib" aria-label="Chia sẻ trang" title="Chia sẻ trang"><${Icon} n="share-2" /></button></claude-share></div>
     ${S.mode === "demo" && html`<div class="banner" role="status"><${Icon} n="info" /><span class="grow"><b>Đang xem dữ liệu mẫu.</b><span class="nos"> Mọi thứ ở đây là ví dụ, không lưu và không trộn với dữ liệu thật của bạn.</span></span><${Btn} sm onClick=${() => { exitDemo(); go("home"); }}>Thoát dữ liệu mẫu<//></div>`}
     ${S.deny && html`<div class="banner rose" role="status"><${Icon} n="cloud-off" /><span class="grow"><b>Thay đổi chưa lưu được vào tài khoản này.</b> Nếu trang được chia sẻ cho bạn với quyền chỉ xem, hãy xin quyền sử dụng hoặc tạo bản của riêng bạn.</span><${Btn} sm onClick=${() => import("./start.js").then((m) => m.enterDemoMode())}>Xem dữ liệu mẫu<//></div>`}
     <${StoreNotes} />

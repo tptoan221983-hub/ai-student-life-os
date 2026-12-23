@@ -1,12 +1,22 @@
 // Màn hình đầu tiên và khởi tạo hồ sơ.
-import { html, Btn, Icon, Form, Input, Select, useForm, useState, openModal, toast, go } from "./ui.js";
-import { S, put, enterDemo } from "./store.js";
+import { html, Btn, Icon, Form, Input, Select, useForm, useState, openModal, toast, go, ask, fail } from "./ui.js";
+import { S, put, enterDemo, importAll, inClaude } from "./store.js";
 import { saveProfile, saveSettings } from "./data.js";
 import { PRESETS } from "./logic/gpa.js";
 import { uid, today, parseNum } from "./util.js";
 import { Logo, StoreNotes } from "./shell.js";
 
 export async function enterDemoMode() { const { demoData } = await import("./demo.js"); enterDemo(demoData()); go("home"); toast("Đang xem dữ liệu mẫu"); }
+
+// Khôi phục từ tệp sao lưu. Trả về số bản ghi, 0 khi người dùng đổi ý hoặc tệp hỏng.
+export async function restore(file, busy = () => {}) {
+  try {
+    const j = JSON.parse(await file.text());
+    if (!(await ask({ title: "Khôi phục dữ liệu?", body: `Bản sao lưu ngày ${new Date(j.at).toLocaleString("vi-VN")}. Mục trùng sẽ bị thay bằng bản trong tệp.`, ok: "Khôi phục" }))) return 0;
+    busy(true); const n = await importAll(j); toast(`Đã khôi phục ${n} bản ghi`); return n;
+  } catch (x) { fail(x instanceof SyntaxError ? { message: "Tệp không đọc được." } : x, "Chưa khôi phục được"); return 0; } finally { busy(false); }
+}
+export const RestoreBtn = ({ busy, on }) => html`<label class="btn" aria-disabled=${String(!!on)}><${Icon} n="upload" c="s" />${on ? "Đang khôi phục" : "Khôi phục từ tệp"}<input class="sr" type="file" accept=".json,application/json" disabled=${!!on} onChange=${(e) => { const f = e.target.files[0]; e.target.value = ""; if (f) restore(f, busy); }} /></label>`;
 
 function Setup({ close }) {
   const y = +today().slice(0, 4), m = +today().slice(5, 7), [f, , b] = useForm({ name: "", school: "", major: "", sem: m >= 8 ? `Học kỳ 1, ${y}–${y + 1}` : `Học kỳ ${m <= 1 ? 1 : 2}, ${y - 1}–${y}`, start: "", end: "", scheme: "", gpa: "" }), [err, setErr] = useState({});
@@ -15,7 +25,8 @@ function Setup({ close }) {
 }
 const EX = [["19:00", "Ôn lại: Khái niệm ma trận", "t-lilac", "history"], ["19:10", "Học: Điều kiện nhân hai ma trận", "t-blue", "book-open"], ["19:40", "Làm bài tập 1.1 và 1.2", "t-peach", "pencil"], ["20:20", "Kiểm tra cuối buổi: 5 câu", "t-mint", "circle-check"]];
 export function Welcome() {
-  return html`<div class="welcome"><div class="brand" style="padding:0"><${Logo} />AI Student Life OS</div>${(S.left > 0 || (S.mode === "local" && globalThis.claude?.use)) && html`<${StoreNotes} />`}
-    <div class="home" style="align-items:center"><div class="stack"><h1>Hôm nay học gì, học ở trang nào, làm bài nào</h1><p class="ink2" style="font-size:17px;max-width:46ch">Tải đề cương và giáo trình lên. App đọc ra từng chương, xếp thành buổi học theo giờ rảnh của bạn, và dời lại khi bạn bận.</p><div class="row wrap"><${Btn} kind="pri" onClick=${() => openModal(Setup)}>Bắt đầu với dữ liệu của tôi<//><${Btn} onClick=${enterDemoMode}>Xem thử dữ liệu mẫu<//></div>${(S.mode === "real" || !globalThis.claude?.use) && html`<p class="sm mut">${S.mode === "real" ? "Dữ liệu lưu trong kho riêng của tài khoản Claude, chỉ bạn đọc được." : S.reason}</p>`}</div>
+  const [on, setOn] = useState(false);
+  return html`<div class="welcome"><div class="brand" style="padding:0"><${Logo} />AI Student Life OS</div>${(S.left > 0 || (S.mode === "local" && inClaude())) && html`<${StoreNotes} />`}
+    <div class="home" style="align-items:center"><div class="stack"><h1>Hôm nay học gì, học ở trang nào, làm bài nào</h1><p class="ink2" style="font-size:17px;max-width:46ch">Tải đề cương và giáo trình lên. App đọc ra từng chương, xếp thành buổi học theo giờ rảnh của bạn, và dời lại khi bạn bận.</p><div class="row wrap"><${Btn} kind="pri" onClick=${() => openModal(Setup)}>Bắt đầu với dữ liệu của tôi<//><${Btn} onClick=${enterDemoMode}>Xem thử dữ liệu mẫu<//><${RestoreBtn} on=${on} busy=${setOn} /></div>${(S.mode !== "local" || !inClaude()) && html`<p class="sm mut">${S.mode === "real" ? "Dữ liệu lưu trong kho riêng của tài khoản Claude, chỉ bạn đọc được." : S.mode === "own" ? "Dữ liệu lưu ngay trong trình duyệt này, không gửi đi đâu và không đồng bộ sang máy khác." : S.reason}</p>`}</div>
       <section class="card" aria-label="Ví dụ một buổi học"><p class="sm mut" style="margin-bottom:12px">Ví dụ một buổi học</p><ol class="script">${EX.map(([t, x, k, i]) => html`<li><time>${t}</time><span class="rail"><b class=${k}><${Icon} n=${i} /></b></span><div class="bd"><p>${x}</p>${i !== "circle-check" && html`<div class="srcs"><span class="src"><${Icon} n="file-text" c="s" />Giáo trình, tr. ${i === "history" ? 1 : i === "pencil" ? 3 : 2}</span></div>`}</div></li>`)}</ol></section></div></div>`;
 }
