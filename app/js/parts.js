@@ -1,11 +1,10 @@
 // Mảnh giao diện gắn với nghiệp vụ, dùng lại ở nhiều trang.
 import { html, Icon, Chip, cx, go, openModal, Btn, Input, Select, Form, useForm, useState, toast, fail, Check, Area } from "./ui.js";
-import { course, tone, titleOf, scriptOf, session, setSession, docInfo, courses, courseOpts, courseOver, lateFor, midOf, TASK, STATUS, put, del, list, setTopic, logStudy, dropLog, progress, profile, maps, sessions, semester, semesters, saveProfile, examList, proposeReview, moveSessions, dropSessions, scheme, settings, chapters, agenda, spare, detailOf, workSessions } from "./data.js";
+import { course, tone, titleOf, scriptOf, session, setSession, docInfo, courses, courseOpts, courseOver, lateFor, midOf, TASK, STATUS, put, del, list, setTopic, logStudy, dropLog, progress, profile, maps, sessions, semester, semesters, saveProfile, examList, proposeReview, moveSessions, dropSessions, scheme, settings, chapters, agenda, spare, detailOf, workSessions, sortSems } from "./data.js";
 import { BusyDialog } from "./flex.js";
 import { logDecision } from "./agents.js";
-import { get, mutate, patch } from "./store.js";
+import { get, mutate, patch, fresh, store } from "./store.js";
 import { hm, dayName, relDay, leftText, toMin, today, nowMin, uid, parseNum, vn, num, diffDays, cut, dm } from "./util.js";
-import { semOrder } from "./logic/transcript.js";
 import { ask } from "./ui.js";
 import { LEVELS, TASK_EST, workLeft, scopeOf } from "./logic/planner.js";
 
@@ -107,6 +106,21 @@ export function CourseForm({ close, c = {}, sem }) {
     <${Check} checked=${f.noGpa} onChange=${(v) => up("noGpa", v)}>Không tính vào GPA (thể chất, quốc phòng…)<//>
   <//>`;
 }
+// ---- Xóa môn: thứ gì do môn sinh ra thì xóa theo; tài liệu gốc và việc có hạn thì giữ lại, chỉ gỡ khỏi môn ----
+const OF_COURSE = ["course_topics", "flashcards", "notes", "timetables", "exams", "exam_attempts"], ofCourse = (n, id) => list(n).filter((x) => x.courseId === id);
+const readAll = () => Promise.all([...OF_COURSE, "documents", "tasks", "study_sessions"].map(fresh));
+// Môn đã có gì gắn vào chưa: true là chưa có gì, xóa nhầm vẫn lấy lại được trọn vẹn; null là chưa đọc được kho nên chưa biết.
+export async function courseEmpty(id) { const ok = await Promise.race([readAll().then(() => true), new Promise((r) => setTimeout(r, 5000))]); return ok ? ![...OF_COURSE, "documents", "tasks"].some((n) => ofCourse(n, id).length) && !sessions().some((s) => s.courseId === id) : null; }
+export async function dropCourse(c, leave) {
+  if (!(await ask({ title: `Xóa môn ${c.name}?`, body: "Cấu trúc kiến thức, tiến độ, flashcard, ghi chú, đề luyện, buổi học và điểm của môn này sẽ mất. Tài liệu gốc và các việc có hạn vẫn giữ.", ok: "Xóa môn", danger: true, typed: "XÓA" }))) return;
+  await readAll(); const ex = ofCourse("exams", c.id), ss = sessions().filter((x) => x.courseId === c.id), tp = chapters(c.id).flatMap((h) => h.topics.map((t) => t.id)); leave?.();
+  const all = await Promise.allSettled([
+    ...["courses", "course_syllabi", "learning_progress", "ai_memory", "attendance"].map((n) => del(n, c.id)), ...OF_COURSE.flatMap((n) => ofCourse(n, c.id).map((x) => del(n, x.id))),
+    ...ex.flatMap((x) => [store("questions", x.id, null), del("group_results", x.id)]), store("chats", c.id, null), store("lessons", `${c.id}-_sheet`, null), ...tp.flatMap((t) => [store("lessons", `${c.id}-${t}`, null), store("chats", `${c.id}-${t}`, null)]),
+    ...ofCourse("tasks", c.id).map((x) => patch("tasks", x.id, { courseId: "" })), ...ofCourse("documents", c.id).map((d) => patch("documents", d.id, { courseId: null, analyzed: null })),
+  ]);
+  await dropSessions(ss.map((x) => x.id)); if (all.some((x) => x.status === "rejected")) toast("Đã xóa môn, nhưng còn vài mục chưa xóa được. App sẽ thử lại khi có mạng.", { err: true }); else toast("Đã xóa môn học");
+}
 // Học kỳ xếp theo ngày bắt đầu hoặc theo tên, nên thêm học kỳ cũ sau cũng đúng thứ tự khi tính GPA.
 export function SemesterForm({ close, s = {} }) {
   const [f, , b] = useForm({ name: "", start: "", end: "", ...s }), [err, setErr] = useState(""), [pick, setPick] = useState(null), cur = semester(), t = today(), live = (x) => !!x?.start && x.start <= t && (!x.end || x.end >= t);
@@ -116,7 +130,7 @@ export function SemesterForm({ close, s = {} }) {
     if (!(await ask({ title: "Xóa học kỳ?", body: `“${s.name}” sẽ bị xóa.${d ? ` ${d} tài liệu thuộc học kỳ này vẫn giữ, chuyển sang mục Chưa xếp học kỳ.` : ""}`, ok: "Xóa", danger: true }))) return;
     close(); try { await del("semesters", s.id); if (profile().semesterId === s.id) await saveProfile({ semesterId: semesters().filter((x) => x.id !== s.id).at(-1)?.id || "" }); toast("Đã xóa học kỳ", { action: "Hoàn tác", run: () => put("semesters", s) }); } catch (e) { fail(e, "Chưa xóa được học kỳ"); }
   };
-  return html`<${Form} size="slim" title=${s.id ? "Sửa học kỳ" : "Thêm học kỳ"} close=${close} err=${err} left=${s.id && html`<${Btn} kind="dan" onClick=${remove}>Xóa<//>`} onOk=${async () => { if (!f.name.trim()) return setErr("Nhập tên học kỳ, ví dụ Học kỳ 1, 2026–2027."); if (f.start && f.end && f.end < f.start) return setErr("Ngày kết thúc phải sau ngày bắt đầu."); const id = s.id || uid(); try { await put("semesters", { ...f, name: f.name.trim(), id, order: s.order ?? semesters().length + 1 }); if (now) await saveProfile({ semesterId: id }); for (const x of semOrder(semesters())) if (get("semesters", x.id)?.order !== x.order) await patch("semesters", x.id, { order: x.order }); close(id); } catch (e) { setErr(e?.message || "Chưa lưu được học kỳ. Thử lại."); } }}>
+  return html`<${Form} size="slim" title=${s.id ? "Sửa học kỳ" : "Thêm học kỳ"} close=${close} err=${err} left=${s.id && html`<${Btn} kind="dan" onClick=${remove}>Xóa<//>`} onOk=${async () => { if (!f.name.trim()) return setErr("Nhập tên học kỳ, ví dụ Học kỳ 1, 2026–2027."); if (f.start && f.end && f.end < f.start) return setErr("Ngày kết thúc phải sau ngày bắt đầu."); if (f.start && f.end && diffDays(f.start, f.end) > 366) return setErr("Học kỳ này dài hơn một năm. Kiểm tra lại năm của ngày bắt đầu và ngày kết thúc."); const id = s.id || uid(); try { await put("semesters", { ...f, name: f.name.trim(), id, order: s.order ?? semesters().length + 1 }); if (now) await saveProfile({ semesterId: id }); await sortSems(); close(id); } catch (e) { setErr(e?.message || "Chưa lưu được học kỳ. Thử lại."); } }}>
     <${Input} label="Tên học kỳ" ...${b("name")} placeholder="Học kỳ 1, 2026–2027" hint="Ghi cả năm học, để app xếp đúng thứ tự thời gian." /><div class="grid2"><${Input} label="Bắt đầu" type="date" ...${b("start")} /><${Input} label="Kết thúc" type="date" ...${b("end")} /></div>${(!s.id || s.id !== cur?.id) && html`<${Check} checked=${now} onChange=${setPick}>Đây là học kỳ đang học<//>`}<//>`;
 }
 // "chương 1–3" khi liền nhau, "chương 1, 3" khi rời.

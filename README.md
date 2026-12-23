@@ -32,6 +32,16 @@ Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline,
 - Rút môn thì lớp, việc, thẻ nhớ và lời nhắc của môn được ẩn, không bị xóa. Đổi lại trạng thái là hiện lại.
 - Xem học kỳ cũ hay thêm học kỳ khác không đổi học kỳ đang học. Hết học kỳ, app mời chuyển và chờ sinh viên bấm.
 
+## Điểm được tính thế nào
+
+- Trang **Điểm và GPA** mở ra là một bảng gồm mọi học kỳ. Gõ thẳng tên môn, số tín chỉ và điểm hệ 10 vào ô, app tự lưu. Điểm hệ 4 tự quy đổi theo quy chế đang chọn.
+- Ô màu hồng là tổng tín chỉ và điểm toàn khóa hệ 10, hệ 4. Ô màu xanh dương là trung bình từng kỳ.
+- Trên máy tính: Tab sang ô, Enter xuống dòng, Ctrl+Z hoàn tác, và dán được cả khối chép từ Excel hoặc Google Sheets.
+- Môn chưa có điểm không bị tính là 0. App ghi rõ đang tạm tính trên bao nhiêu tín chỉ và còn thiếu môn nào.
+- Môn học lại chỉ tính một lần ở toàn khóa, theo quy tắc của quy chế: lần điểm cao nhất hoặc lần học cuối.
+- Môn thể chất và quốc phòng tự được đánh dấu không tính vào GPA. Đổi lại ở nút ba chấm của dòng.
+- **Nhập bảng điểm** đọc ảnh, PDF, Excel hoặc bảng dán vào, rồi hiện từng dòng để soát trước khi lưu. Bảng chỉ đánh số kỳ 1, 2, 3 thì app hỏi Kỳ 1 là học kỳ nào. Điểm hệ 4 trong tệp khác quy chế đang chọn thì app nói rõ và tính theo quy chế.
+
 ## Giữ dữ liệu an toàn
 
 Ở bản GitHub Pages, xóa dữ liệu duyệt web là mất hết. Vào **Tùy chỉnh**, bấm **Xuất toàn bộ** để giữ một bản, và giữ lại các tệp PDF gốc vì bản sao lưu không gồm tệp gốc.
@@ -98,6 +108,7 @@ python3 test/e2e4.py    # hai thiết bị, mất mạng, hộp thoại, hoàn t
 python3 test/e2e5.py    # kế hoạch khớp với thực tế: việc xong, đổi hạn, thi xong, buổi tự xếp, tổng kết tuần
 python3 test/e2e6.py    # lịch sử học, khôi phục, trang hỏng, câu trả lời AI khó, tiền Việt, báo bận khi không có AI
 python3 test/e2e7.py    # ngày thi, thi giữa kỳ, rút môn, đổi học kỳ, thẻ nhớ của môn đã thi
+python3 test/e2e8.py    # bảng điểm gõ thẳng vào ô: số liệu mẫu, dán khối, hoàn tác, thêm kỳ, điện thoại, nhập tệp Excel
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

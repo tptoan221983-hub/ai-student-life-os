@@ -1,5 +1,5 @@
 # Kiểm thử các chức năng thêm sau: nhập bảng điểm, tệp .ics, phiếu ôn thi, ...
-import sys, json, os, datetime as dt; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sys, json, os, re, datetime as dt; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import Kit, SHOTS
 only = set(sys.argv[1:]); k = Kit(); p = k.p; ok = 0; bad = []
 def t(name, cond, info=""):
@@ -29,7 +29,7 @@ if part("grades"):
     click("text=Nhập bảng điểm"); p.get_by_label("Hoặc dán bảng chép từ trang đào tạo").fill("Học kỳ 1 Năm học 2023-2024\nMã MH\tTên môn học\tSố TC\tĐiểm tổng kết\nMT1003\tGiải tích 1\t4\t8.5\nPH1003\tVật lý đại cương 1\t4\t7.5"); click("text=Đọc bảng điểm"); w(400); d = p.inner_text("dialog"); t("nhập lại: nhận ra trùng và điểm khác", "Đã có, điểm khớp" in d and "App đang ghi 6,8" in d, d[:500]); t("không chọn sẵn dòng trùng", p.locator("dialog footer .btn.pri").is_disabled())
     esc(); w(200); click("text=Nhập bảng điểm"); p.set_input_files("dialog input[type=file]", files=[{"name": "bang diem.png", "mimeType": "image/png", "buffer": __import__("base64").b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")}]); click("text=Đọc bảng điểm"); w(500); d = p.inner_text("dialog"); t("ảnh: AI đọc và báo phải soát", "AI chép lại bảng này" in d and "AI đọc chưa chắc" in d, d[:500]); t("ảnh: lệch điểm số và điểm chữ", "bảng ghi B" in d, d); t("ảnh: nhóm chưa rõ học kỳ", "Chưa rõ học kỳ" in d)
     click("dialog footer .btn.pri"); t("bắt chọn học kỳ", "chưa rõ học kỳ" in p.inner_text("dialog")); k.shot("n-grades2"); p.locator("dialog section select").last.select_option(index=1); click("dialog footer .btn.pri"); w(700); en = [c for c in rows("courses").values() if c["name"] == "Anh văn 1"]; t("môn chỉ có điểm chữ", en and en[0]["final"] is None and en[0]["letter"] == "B+" and en[0]["crGuess"] is True, en)
-    k.nav("home"); k.nav("grades"); g1 = main(); t("GPA tích lũy có số", "GPA tích lũy" in g1); click("role=tab[name='Lịch sử']"); t("lịch sử có học kỳ mới", "Học kỳ 1, 2023–2024" in main())
+    k.nav("home"); k.nav("grades"); g1 = p.locator("thead [data-t='g4']").inner_text(); t("bảng điểm có điểm toàn khóa", g1.replace(",", "").isdigit(), g1); click("role=tab[name='Từng môn']"); t("GPA tích lũy khớp bảng điểm", re.search(r"GPA tích lũy\s+" + g1, main()), main()[:400]);  click("role=tab[name='Lịch sử']"); t("lịch sử có học kỳ mới", "Học kỳ 1, 2023–2024" in main())
 
 if part("ics"):
     k.nav("tasks"); n0 = len(rows("tasks")); e0 = len(rows("timetables")); D = (T + dt.timedelta(9)).strftime("%Y%m%d"); D2 = (T + dt.timedelta(12)).strftime("%Y%m%d"); c0 = [c for c in rows("courses").values() if c.get("code") and c["status"] == "active"][0]

@@ -82,7 +82,7 @@ function Confirm({ title, body, ok = "Đồng ý", no = "Hủy", danger, typed, 
 }
 export const ask = (p) => openModal(Confirm, p);
 
-export function Menu({ items, label = "Thêm thao tác", sm, text, icon = "ellipsis" }) {
+export function Menu({ items, label = "Thêm thao tác", sm, text, icon = "ellipsis", ...p }) {
   const [on, set] = useState(false), [at, setAt] = useState(null), r = useRef();
   // Đo chỗ trống rồi mới hiện: không tràn mép màn hình, không nằm dưới thanh dưới của điện thoại.
   useLayoutEffect(() => {
@@ -92,7 +92,7 @@ export function Menu({ items, label = "Thêm thao tác", sm, text, icon = "ellip
   }, [on]);
   useEffect(() => { if (!on) return; const f = (e) => { if (e.key === "Escape") e.preventDefault(); if (e.key === "Escape" || !r.current?.contains(e.target)) set(false); }; addEventListener("pointerdown", f); addEventListener("keydown", f); return () => { removeEventListener("pointerdown", f); removeEventListener("keydown", f); }; }, [on]);
   const tap = (e) => { e.preventDefault(); set(!on); };
-  return html`<div class="menu" ref=${r}>${text ? html`<${Btn} icon=${icon} sm=${sm} aria-expanded=${String(on)} onClick=${tap}>${text}<${Icon} n="chevron-down" c="s" /><//>` : html`<${IB} icon=${icon} label=${label} sm=${sm} aria-expanded=${String(on)} onClick=${tap} />`}${on && html`<div style=${at || "visibility:hidden"}>${items.filter(Boolean).map(([icon, t, run, dan]) => html`<button type="button" class=${dan ? "dan" : ""} onClick=${(e) => { e.preventDefault(); set(false); run(); }}><${Icon} n=${icon} c="s" />${t}</button>`)}</div>`}</div>`;
+  return html`<div class="menu" ref=${r}>${text ? html`<${Btn} icon=${icon} sm=${sm} aria-expanded=${String(on)} onClick=${tap}>${text}<${Icon} n="chevron-down" c="s" /><//>` : html`<${IB} icon=${icon} label=${label} sm=${sm} aria-expanded=${String(on)} onClick=${tap} ...${p} />`}${on && html`<div style=${at || "visibility:hidden"}>${items.filter(Boolean).map(([icon, t, run, dan]) => html`<button type="button" class=${dan ? "dan" : ""} onClick=${(e) => { e.preventDefault(); set(false); run(); }}><${Icon} n=${icon} c="s" />${t}</button>`)}</div>`}</div>`;
 }
 
 // ---- Biểu đồ: một màu cho độ lớn, xám cho phần "kế hoạch" làm nền so sánh ----

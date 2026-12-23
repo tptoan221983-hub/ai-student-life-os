@@ -80,6 +80,7 @@ export function banRisks(course, scheme) {
 }
 
 const counts = (c) => c.status !== "withdrawn" && !c.noGpa;
+export const courseKey = (c) => norm(c.code || c.name).replace(/\s+/g, ""); // hai lần học cùng một môn có cùng khóa này
 
 export function gpaOf(courses, scheme, over = {}) {
   const inc = [], missing = [];
@@ -103,17 +104,17 @@ export function cumulative(courses, scheme, base, semOrder = {}, over = {}) {
   for (const c of courses.filter(counts)) {
     const r = over[c.id] != null ? { complete: true, total: over[c.id], ...convert(over[c.id], scheme, c.passMin ?? scheme.passMin) } : courseResult(c, scheme);
     if (!r.complete) { missing.push(c); continue; }
-    const k = norm(c.code || c.name).replace(/\s+/g, "");
-    const cur = groups.get(k), item = { c, ...r };
+    const k = courseKey(c), cur = groups.get(k), item = { c, ...r };
     if (!cur) groups.set(k, item);
     else if (scheme.retake === "last" ? (semOrder[c.semesterId] ?? 0) >= (semOrder[cur.c.semesterId] ?? 0) : r.gp !== cur.gp ? r.gp > cur.gp : (r.total ?? -1) > (cur.total ?? -1)) groups.set(k, item);
   }
-  const inc = [...groups.values()];
+  const inc = [...groups.values()], by10 = inc.filter((x) => x.total != null), cr10 = sum(by10, (x) => x.c.credits);
   const b = base && base.credits > 0 && base.gpa4 != null ? base : null;
   const cr = sum(inc, (x) => x.c.credits) + (b ? b.credits : 0);
   const p4 = sum(inc, (x) => x.gp * x.c.credits) + (b ? b.gpa4 * b.credits : 0);
   return {
     gpa4: cr ? roundTo(p4 / cr, scheme.gpaDigits) : null, raw4: cr ? p4 / cr : null, credits: cr,
+    gpa10: cr10 ? roundTo(sum(by10, (x) => x.total * x.c.credits) / cr10, 2) : null, // phần học trước khi dùng app chỉ có GPA hệ 4, nên không vào đây
     passed: sum(inc.filter((x) => x.pass), (x) => x.c.credits) + (b ? b.credits : 0), items: inc, missing, base: b,
   };
 }

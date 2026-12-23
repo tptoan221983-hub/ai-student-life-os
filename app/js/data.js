@@ -10,6 +10,7 @@ import { isDue } from "./logic/srs.js";
 import { courseProgress, weekStats, planRate, lag, weakTopics, streak } from "./logic/stats.js";
 import { attendance } from "./logic/attend.js";
 import { degree } from "./logic/degree.js";
+import { semOrder } from "./logic/transcript.js";
 import { logDecision } from "./agents.js";
 import { UNIT } from "./ingest.js";
 
@@ -26,6 +27,7 @@ export const scheme = () => { const s = settings(); return s.schemeId === "custo
 
 export const semesters = () => [...list("semesters")].sort(by((x) => x.order ?? 0));
 export const semester = () => get("semesters", profile().semesterId || "") || semesters().at(-1) || null;
+export const sortSems = async () => { for (const x of semOrder(semesters())) if (get("semesters", x.id)?.order !== x.order) await patch("semesters", x.id, { order: x.order }); };
 export const courses = (all) => list("courses").filter((c) => all || (c.semesterId === semester()?.id && c.status !== "withdrawn")).sort(by((c) => c.createdAt || 0));
 export const course = (id) => (id ? get("courses", id) : null);
 // Môn đã rút: lịch lớp, việc và thẻ nhớ vẫn được giữ, nhưng không hiện trong lịch, không nhắc và không chiếm giờ học.
