@@ -1,0 +1,4 @@
+node_modules/
+__pycache__/
+test/anh-chup/
+test/mau/bk.json

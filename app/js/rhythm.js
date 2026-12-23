@@ -1,0 +1,22 @@
+// Nhịp học: chuỗi ngày, mục tiêu tuần, lưới 12 tuần. Tính từ giờ học thật đã ghi.
+import { html, Card, Btn, Form, Input, Icon, Prog, useState, openModal, toast } from "./ui.js";
+import { streakNow, week, settings, saveSettings, logs, sessions } from "./data.js";
+import { heat, DAY_MIN } from "./logic/stats.js";
+import { today, dur, dayName, dm, parseNum, vn, num, DOW_S, pct, sum, addDays, weekStart } from "./util.js";
+
+function GoalForm({ close }) {
+  const g = settings().weekGoal, [v, setV] = useState(g ? vn(+(g / 60).toFixed(1)) : ""), [err, setErr] = useState(""), a = weekStart(today()), pl = [0, 1, 2, 3].map((i) => sum(sessions().filter((s) => s.status !== "skipped" && s.date >= addDays(a, 7 * i) && s.date <= addDays(a, 7 * i + 6)), (s) => s.end - s.start)).filter(Boolean), sug = pl.length ? Math.round(sum(pl) / pl.length / 30) / 2 : null;
+  return html`<${Form} size="slim" title="Mục tiêu giờ học mỗi tuần" close=${close} err=${err} left=${g && html`<${Btn} kind="dan" onClick=${() => { saveSettings({ weekGoal: null }); close(); }}>Bỏ mục tiêu<//>`} onOk=${() => { const h = parseNum(v); if (!(h > 0 && h <= 100)) return setErr("Nhập số giờ từ 0,5 đến 100."); saveSettings({ weekGoal: Math.round(h * 60) }); close(true); toast("Đã lưu mục tiêu tuần"); }}><${Input} label="Số giờ" inputmode="decimal" value=${v} onInput=${setV} hint="Tính giờ học thật: đồng hồ buổi học và các buổi bạn đánh dấu đã học." />${sug > 0 && html`<div><${Btn} sm onClick=${() => setV(vn(sug))}>Theo kế hoạch hiện tại: ${num(sug, sug % 1 ? 1 : 0)} giờ<//></div>`}<//>`;
+}
+export const setGoal = () => openModal(GoalForm);
+export function GoalTiles() {
+  const s = streakNow(), g = settings().weekGoal, r = week().realMin;
+  return html`<div><dt>Chuỗi ngày học</dt><dd>${s.now} <small>ngày${s.now && !s.today ? ", học hôm nay để giữ" : s.best > s.now ? `, dài nhất ${s.best}` : ""}</small></dd></div><div><dt>Giờ học tuần này</dt><dd>${dur(r)} ${g ? html`<small>/ ${dur(g)}</small>` : html`<small><button class="link" style="color:var(--pri);text-decoration:underline;font-weight:400" onClick=${setGoal}>đặt mục tiêu</button></small>`}</dd>${g > 0 && html`<div style="padding-top:6px"><${Prog} v=${Math.min(100, pct(r, g))} label="Mục tiêu tuần" /></div>`}</div>`;
+}
+const LV = ["chưa học", "dưới 30 phút", "30 đến 75 phút", "75 phút đến 2h30", "từ 2h30"];
+export function Rhythm() {
+  const s = streakNow(), g = settings().weekGoal, w = week(), h = heat(logs(), today(), 12), [tip, setTip] = useState(null), left = g ? g - w.realMin : 0;
+  return html`<${Card} title="Nhịp học" actions=${html`<${Btn} sm icon="target" onClick=${setGoal}>${g ? "Sửa mục tiêu" : "Đặt mục tiêu tuần"}<//>`}><div class="rhy"><div class="stack g12"><div class="row g8" style="align-items:baseline"><${Icon} n="flame" /><span class="clock">${s.now}</span><span class="ink2">ngày liên tiếp</span></div><p class="sm ink2">Dài nhất ${s.best} ngày. ${s.today ? "Hôm nay đã tính." : `Học từ ${DAY_MIN} phút hôm nay để ${s.now ? "nối chuỗi" : "bắt đầu"}.`} Ngày kế hoạch cho nghỉ không làm đứt chuỗi.</p>
+    ${g ? html`<div class="stack g4"><span class="row sp sm"><span>Tuần này ${dur(w.realMin)} / ${dur(g)}</span><b class="num">${pct(w.realMin, g)}%</b></span><${Prog} v=${Math.min(100, pct(w.realMin, g))} label="Mục tiêu tuần" /><span class="sm mut">${left > 0 ? `Còn ${dur(left)}.` : "Đã đạt mục tiêu tuần."}</span></div>` : ""}</div>
+    <div class="stack g8"><div class="heat" role="img" aria-label=${`Lưới giờ học 12 tuần, tổng ${dur(sum(h, (c) => sum(c.days, (d) => d.min)))}`} onMouseLeave=${() => setTip(null)}><span class="dl"></span>${h.map((c, i) => html`<span class="dl c">${i % 3 === 0 ? dm(c.from) : ""}</span>`)}${[0, 1, 2, 3, 4, 5, 6].map((r) => html`<span class="dl">${r % 2 === 0 ? DOW_S[r + 1] : ""}</span>${h.map((c) => { const d = c.days[r]; return html`<i class=${d.lv == null ? "no" : `h${d.lv}`} title=${d.lv == null ? undefined : `${dayName(d.date)}: ${dur(d.min)}`} onMouseEnter=${() => setTip(d.lv == null ? null : d)} onClick=${() => setTip(d.lv == null ? null : d)}></i>`; })}`)}</div><div class="row wrap sp sm"><span class="ink2" style="min-height:21px">${tip ? `${dayName(tip.date)}: ${dur(tip.min)}` : `12 tuần qua học ${dur(sum(h, (c) => sum(c.days, (d) => d.min)))}`}</span><span class="row g4 mut">Ít${LV.map((t, i) => html`<i class=${`hk h${i}`} title=${t}></i>`)}Nhiều</span></div></div></div><//>`;
+}

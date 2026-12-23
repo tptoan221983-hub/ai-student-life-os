@@ -1,0 +1,15 @@
+{
+  "name": "ai-student-life-os",
+  "version": "1.2.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 8765 --directory app",
+    "test": "node --test test/logic.test.mjs test/json.test.mjs test/more.test.mjs test/store.test.mjs",
+    "test:sql": "node sql/test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.4",
+    "@electric-sql/pglite-pgvector": "0.2.0"
+  }
+}

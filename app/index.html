@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="vi" data-mode="light">
+<head>
+<meta charset="utf-8">
+<title>AI Student Life OS</title>
+<meta name="claude:search" content="Ứng dụng quản lý cuộc sống sinh viên: thời khóa biểu, deadline, điểm và GPA, kho tài liệu, kế hoạch học từng ngày. Đọc đề cương và giáo trình để xếp lịch học kèm số trang, có gia sư AI, flashcard, tạo đề và chấm bài. Giao diện trắng, xám sáng, xanh pastel. Còn gọi là student planner, study planner, GPA calculator, trợ lý học tập.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script>try{var m=localStorage.getItem("slos:mode")||"light";document.documentElement.dataset.mode=m==="auto"?(document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light")):m}catch(e){}</script>
+<link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="vendor/katex/katex.css">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["notifications"]}</script>
+</head>
+<body>
+<div id="app">
+  <div class="welcome" id="boot">
+    <h1>Hôm nay học gì, học ở trang nào, làm bài nào</h1>
+    <p class="ink2">Đang mở kho dữ liệu của bạn…</p>
+    <div class="sk" style="height:180px"></div>
+    <div class="sk" style="height:90px"></div>
+  </div>
+</div>
+<noscript>Ứng dụng cần JavaScript để chạy.</noscript>
+<link rel="modulepreload" href="vendor/preact-htm.js"><link rel="modulepreload" href="js/ui.js"><link rel="modulepreload" href="js/store.js"><link rel="modulepreload" href="js/data.js"><link rel="modulepreload" href="js/agents.js"><link rel="modulepreload" href="js/shell.js">
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

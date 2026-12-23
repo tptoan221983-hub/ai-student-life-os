@@ -1,0 +1,12 @@
+Thư viện và phông chữ đi kèm AI Student Life OS
+
+Preact và htm (bản standalone 3.1.1)   MIT                  https://github.com/developit/htm
+marked 15.0.12                         MIT                  https://github.com/markedjs/marked
+DOMPurify 3.5.0                        Apache-2.0 hoặc MPL-2.0  https://github.com/cure53/DOMPurify
+KaTeX 0.16.47 (mã và phông)            MIT, phông SIL OFL 1.1   https://github.com/KaTeX/KaTeX
+JSZip 3.10.1                           MIT hoặc GPL-3.0     https://github.com/Stuk/jszip
+PDF.js 5.7.284                         Apache-2.0           https://github.com/mozilla/pdf.js
+Lucide (biểu tượng)                    ISC                  https://github.com/lucide-icons/lucide
+Be Vietnam Pro (phông chữ)             SIL OFL 1.1          https://github.com/bettergui/BeVietnamPro
+
+vendor/wasm (từ pdfjs-dist 5.7.284): jbig2.wasm, jbig2_nowasm_fallback.js, openjpeg.wasm, openjpeg_nowasm_fallback.js. Giấy phép đầy đủ ở vendor/wasm/LICENSES.txt.
