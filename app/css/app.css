@@ -83,7 +83,7 @@ img{max-width:100%}
 .btn.pri{background:var(--pri);border-color:var(--pri);color:var(--pri-ink);font-weight:600}.btn.pri:hover{background:var(--pri-h);border-color:var(--pri-h)}
 .btn.soft{background:var(--pri-soft);border-color:transparent;color:var(--blue-i)}.btn.soft:hover{border-color:var(--pri-line)}
 .btn.dan{color:var(--bad)}.btn.dan.pri{background:#a8243f;border-color:#a8243f;color:#fff}
-.btn.sm{min-height:34px;padding:0 11px;font-size:13.5px}.btn:disabled{opacity:.55}
+.btn.multi{white-space:normal;text-align:left;max-width:100%;padding-block:7px;line-height:1.3}.btn.sm{min-height:34px;padding:0 11px;font-size:13.5px}.btn:disabled{opacity:.55}
 .ib{display:inline-grid;place-items:center;width:40px;height:40px;flex:none;border:0;border-radius:var(--r2);background:none;color:var(--ink2);position:relative;text-decoration:none}
 .ib.rec{background:var(--bad-soft);color:var(--bad)}.ib:hover{background:var(--sunk);color:var(--ink)}.ib.sm{width:32px;height:32px}.ib.on{color:var(--lemon-i)}.ib.on .ic{fill:var(--lemon-l)}
 .ib .dot{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:var(--surface);font-size:13px;line-height:18px;font-weight:600}

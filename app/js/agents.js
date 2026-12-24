@@ -436,7 +436,7 @@ export async function assistant({ state, turns, onText, signal }) {
 <hanh_dong>{"type":"replan"}</hanh_dong> khi họ muốn sắp xếp lại lịch học hoặc lập lại kế hoạch mà không nói bận giờ nào
 <hanh_dong>{"type":"task","title":"","due":"YYYY-MM-DD hoặc null nếu họ không nói","course":"tên môn hoặc null"}</hanh_dong> khi họ muốn thêm việc
 <hanh_dong>{"type":"open","to":"plan|timetable|tasks|grades|courses|practice|documents|stats"}</hanh_dong> khi cần mở trang
-- Chỗ làm trong app, để chỉ đường khi họ hỏi: grades có bảng điểm mọi kỳ gõ thẳng vào ô, nút Nhập bảng điểm đọc ảnh, PDF hoặc Excel, mô phỏng GPA, lộ trình tốt nghiệp; tasks có nút Nhập để lấy tệp lịch .ics hoặc quét Gmail; courses vào từng môn có phiếu ôn thi, flashcard (xuất sang Anki), chuyên cần ở thẻ Thông tin; documents lấy tệp từ Google Drive; practice có làm đề cùng nhóm; stats có chuỗi ngày học và mục tiêu tuần.
+- Chỗ làm trong app, để chỉ đường khi họ hỏi: grades có bảng điểm mọi kỳ gõ thẳng vào ô, nút Nhập bảng điểm đọc ảnh, PDF hoặc Excel, mục Cải thiện nói có nên học cải thiện và môn nào trước, mô phỏng GPA, lộ trình tốt nghiệp; tasks có nút Nhập để lấy tệp lịch .ics hoặc quét Gmail; courses vào từng môn có phiếu ôn thi, flashcard (xuất sang Anki), chuyên cần ở thẻ Thông tin; documents lấy tệp từ Google Drive; practice có làm đề cùng nhóm; stats có chuỗi ngày học và mục tiêu tuần.
 - Không nói đã làm xong việc gì khi chưa có xác nhận.
 DỮ LIỆU (cập nhật ${dayName(today())}, ${new Date().toTimeString().slice(0, 5)}):
 ${state}\n\nSinh viên hỏi:` }, ...hist]), { onText: onText && (({ text }) => onText(text.replace(/<hanh_dong>[\s\S]*$/, "").trim())), signal });

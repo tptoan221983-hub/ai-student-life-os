@@ -11,6 +11,7 @@ import { courseProgress, weekStats, planRate, lag, weakTopics, streak } from "./
 import { attendance } from "./logic/attend.js";
 import { degree } from "./logic/degree.js";
 import { semOrder } from "./logic/transcript.js";
+import { improve, verdict, lowered } from "./logic/improve.js";
 import { logDecision } from "./agents.js";
 import { UNIT } from "./ingest.js";
 
@@ -225,6 +226,7 @@ export function stateText() {
   const md = mids().filter((e) => e.date >= t); if (md.length) L.push(`KỲ THI TRONG HỌC KỲ SẮP TỚI: ${md.map((e) => { const z = midScope(e); return `${e.name} (${course(e.courseId).name}) ngày ${dmy(e.date)}, chương ${z.chs.map((h) => h.no).join(", ")}${z.guess ? " (phạm vi tạm tính, sinh viên chưa khai)" : ""}`; }).join("; ")}.`);
   L.push(`TUẦN NÀY: xong ${w.done}/${w.total} buổi, học thật ${dur(w.realMin)} trên kế hoạch ${dur(w.planMin)}${settings().weekGoal ? `, mục tiêu tuần ${dur(settings().weekGoal)}` : ""}. Chuỗi ngày học: ${streakNow().now}.`);
   if (g) L.push(`GPA: học kỳ ${g.sem.gpa4 ?? "chưa đủ dữ liệu"} (tính trên ${g.sem.credits} tín chỉ đã đủ điểm, thiếu điểm ${g.sem.missing.length} môn); tích lũy ${g.cum.gpa4 ?? "chưa có"}.`); else L.push("GPA: chưa chọn quy chế điểm.");
+  if (g?.cum.items.length) { const r = improve(g.cum, sc, { target: settings().targetGrad, total: gradTotal(), courses: list("courses") }), v = verdict(r); L.push(["HỌC CẢI THIỆN (app đã tính, giả định học lại đạt " + r.lv.letter + "):", v.head, v.body, lowered(r), r.fail.length && `Môn rớt phải học lại: ${r.fail.map((x) => x.c.name).join(", ")}.`, `Môn điểm thấp nhất: ${r.rows.filter((x) => x.pass).slice(0, 8).map((x) => `${x.c.name} (${x.c.credits} tín chỉ, ${x.letter}${x.again ? ", đang học lại" : ""})`).join("; ") || "không có"}.`].filter(Boolean).join(" ")); }
   const dg = degreeNow(), nm = (k) => dg.items.filter(k).map((i) => i.name).slice(0, 12).join(", "); if (dg) L.push(`CHƯƠNG TRÌNH ĐÀO TẠO: đạt ${dg.have}${dg.total ? `/${dg.total}` : ""} tín chỉ, còn ${dg.items.filter((i) => i.status !== "pass").length} môn chưa đạt.${nm((i) => i.status === "fail") ? ` Phải học lại: ${nm((i) => i.status === "fail")}.` : ""}${nm((i) => i.status === "open" && !i.locked) ? ` Đăng ký được: ${nm((i) => i.status === "open" && !i.locked)}.` : ""}`);
   const at = list("exam_attempts").filter((a) => a.done).sort(by((a) => a.at)).slice(-6); if (at.length) L.push(`KẾT QUẢ LÀM ĐỀ: ${at.map((a) => `${course(a.courseId)?.name}: ${num(a.score10)}/10`).join("; ")}`);
   L.push(`Flashcard đến hạn: ${dueCards().length}.`);

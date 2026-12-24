@@ -42,6 +42,19 @@ Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline,
 - Môn thể chất và quốc phòng tự được đánh dấu không tính vào GPA. Đổi lại ở nút ba chấm của dòng.
 - **Nhập bảng điểm** đọc ảnh, PDF, Excel hoặc bảng dán vào, rồi hiện từng dòng để soát trước khi lưu. Bảng chỉ đánh số kỳ 1, 2, 3 thì app hỏi Kỳ 1 là học kỳ nào. Điểm hệ 4 trong tệp khác quy chế đang chọn thì app nói rõ và tính theo quy chế.
 
+### Có nên học cải thiện
+
+Mục **Cải thiện** trong trang Điểm và GPA trả lời có nên học cải thiện không và môn nào trước.
+
+- Mốc so sánh là mục tiêu tốt nghiệp. Chưa đặt thì app lấy mức xếp loại kế tiếp và ghi rõ.
+- App tính trung bình cần đạt ở số tín chỉ còn lại. Cần không quá 0,3 so với GPA hiện tại thì chưa khuyên học lại.
+- Môn được gợi ý trước là môn có điểm hệ 4 thấp nhất, vì mỗi tín chỉ học lại tăng GPA nhiều nhất. App chỉ chọn vừa đủ số môn cần.
+- Môn rớt phải học lại nên được nêu riêng. Môn đang học lại được tính là sẽ đạt mức đã chọn.
+- Đánh dấu môn và chọn mức điểm để xem GPA toàn khóa mới.
+- Tín chỉ từng rớt vượt ngưỡng của quy chế (5%, hoặc 10% theo Thông tư 56/2026) thì app báo hạng Giỏi, Xuất sắc bị hạ một mức dù GPA đủ. App không biết môn nào bắt buộc nên câu báo nói rõ điều kiện đó.
+- Phần học trước khi dùng app chỉ có GPA chung thì app nói rõ là chưa xét được.
+- Quy định của Bách khoa ghi kèm nguồn. Trường khác thì app nhắc xem quy chế của trường.
+
 ## Giữ dữ liệu an toàn
 
 Ở bản GitHub Pages, xóa dữ liệu duyệt web là mất hết. Vào **Tùy chỉnh**, bấm **Xuất toàn bộ** để giữ một bản, và giữ lại các tệp PDF gốc vì bản sao lưu không gồm tệp gốc.
@@ -59,7 +72,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | Thư mục | Nội dung |
 | --- | --- |
 | `app/` | Toàn bộ trang web. Module ES viết tay, không có bước dựng |
-| `app/js/logic/` | Phần tính toán: xếp lịch, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI. Không phụ thuộc trình duyệt hay AI |
+| `app/js/logic/` | Phần tính toán: xếp lịch, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI. Không phụ thuộc trình duyệt hay AI |
 | `app/js/store.js` | Lớp kho duy nhất, mọi trang và agent đều đọc ghi qua đây. Mỗi lần sửa một phần thì đọc bản mới nhất trong kho rồi mới ghi, nên hai thiết bị không đè thay đổi của nhau |
 | `app/js/device.js` | Kho trên thiết bị (IndexedDB) cho bản chạy ngoài Claude |
 | `app/js/key.js` | Gọi Claude API bằng khóa của người dùng |
@@ -92,7 +105,7 @@ Sau mỗi lần sửa trong `app/`, chạy `npm run sw` rồi mới đẩy lên.
 
 ```bash
 npm install
-npm test          # tính toán, xếp lịch, lớp kho, câu trả lời AI khó, danh sách tệp ngoại tuyến
+npm test          # tính toán, xếp lịch, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
 npm run test:sql  # schema.sql trên PostgreSQL nhúng
 ```
 
@@ -109,6 +122,7 @@ python3 test/e2e5.py    # kế hoạch khớp với thực tế: việc xong, đ
 python3 test/e2e6.py    # lịch sử học, khôi phục, trang hỏng, câu trả lời AI khó, tiền Việt, báo bận khi không có AI
 python3 test/e2e7.py    # ngày thi, thi giữa kỳ, rút môn, đổi học kỳ, thẻ nhớ của môn đã thi
 python3 test/e2e8.py    # bảng điểm gõ thẳng vào ô: số liệu mẫu, dán khối, hoàn tác, thêm kỳ, điện thoại, nhập tệp Excel
+python3 test/e2e9.py    # có nên học cải thiện: nhận xét, chọn môn, đổi mức điểm, mục tiêu, môn đang học lại
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

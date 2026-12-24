@@ -114,15 +114,16 @@ export function Gradebook({ sc, onComps, onTab }) {
   const T = g.total, left = T.credits - T.scored, rank = T.scored ? classify(T.g4, sc) : "", sum = [
     T.missing.length && T.scored ? `Tạm tính trên ${vn(T.scored)} tín chỉ đã có điểm, còn ${T.missing.length} môn${left ? ` (${vn(left)} tín chỉ)` : ""} chưa có điểm.` : "",
     T.base && "Hệ 10 chưa gồm phần học trước khi dùng app, vì phần đó chỉ có GPA hệ 4.", T.byLetter > 0 && `Hệ 10 không gồm ${T.byLetter} môn chỉ có điểm chữ.`].filter(Boolean).join(" ");
+  const tip = T.scored > 0 && html`<button type="button" class="link" style="color:var(--pri);text-decoration:underline" onClick=${() => onTab("up")}>Có nên học cải thiện?</button>`;
   const other = (w, t) => w && html`<${Btn} icon="plus" sm onClick=${() => addTerm(w)}>${t}: HK${w.k}, ${w.y}–${w.y + 1}<//>`;
 
   return html`<div class="gbw stack g12" ref=${box} onKeyDown=${keys}>
     <div class="row wrap sp"><p class="sm ink2">Gõ thẳng vào ô, app tự lưu và tự quy ra hệ 4 theo quy chế ở trên.<span class="kbd"> Enter xuống dòng, Tab sang ô, dán được khối chép từ Excel.</span></p><div class="row">${other(before, "Kỳ trước")}<${Btn} icon="undo-2" sm disabled=${!back.current.length} onClick=${() => undo()}>Hoàn tác<//></div></div>
-    ${sum && html`<p class="sm slim">${sum}</p>`}
+    ${T.scored > 0 && html`<p class="sm slim">${sum} ${tip}</p>`}
     <table class="gb" aria-label="Bảng điểm các kỳ">
       <thead>
         <tr class="w"><th class="pk c1">Tổng</th><td class="no c2"></td><td class="pk c3 b num">${vn(T.credits)}</td><td class="no c4"></td><td class="no c5"></td><th class="pk c6">Điểm toàn khóa hệ 10</th><th class="pk c7 r">Điểm toàn khóa hệ 4</th></tr>
-        <tr class="w"><td class="no sm" colspan="5">${[rank && `Xếp loại ${rank}.`, sum].filter(Boolean).join(" ")}</td><td class="pk big num" data-t="g10">${num(T.g10, 2)}</td><td class="pk big num r" data-t="g4">${num(T.g4, 2)}</td></tr>
+        <tr class="w"><td class="no sm" colspan="5">${[rank && `Xếp loại ${rank}.`, sum].filter(Boolean).join(" ")} ${tip}</td><td class="pk big num" data-t="g10">${num(T.g10, 2)}</td><td class="pk big num r" data-t="g4">${num(T.g4, 2)}</td></tr>
         <tr class="w hd"><th scope="col">Kỳ</th><th scope="col">Môn học</th><th scope="col">Tín chỉ</th><th scope="col">Điểm hệ 10</th><th scope="col">Điểm hệ 4</th><th scope="col">Điểm trung bình kỳ hệ 10</th><th scope="col">Điểm trung bình kỳ hệ 4</th></tr>
         <tr class="n hd"><th scope="col" class="c2">Môn học</th><th scope="col" class="c3">Tín chỉ</th><th scope="col" class="c4">Hệ 10</th><th scope="col" class="c5">Hệ 4</th></tr>
         <tr class="n"><th class="pk l">Toàn khóa${rank && html`<span>${rank}</span>`}</th><td class="pk big num">${vn(T.credits)}</td><td class="pk big num">${num(T.g10, 2)}</td><td class="pk big num">${num(T.g4, 2)}</td></tr>

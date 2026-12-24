@@ -5,12 +5,16 @@ from playwright.sync_api import sync_playwright
 HERE = os.path.dirname(os.path.abspath(__file__)); MAU = os.path.join(HERE, "mau") + os.sep; SHOTS = os.path.join(HERE, "anh-chup"); os.makedirs(SHOTS, exist_ok=True)
 URL = f"http://127.0.0.1:{PORT}/"
 MOCK = open(os.path.join(os.path.dirname(__file__), "mock.js")).read() + "\n" + open(os.path.join(os.path.dirname(__file__), "ai.js")).read()
+# Preact lặng lẽ bỏ qua thứ không phải phần tử giao diện ở lần vẽ đầu rồi hỏng ở lần sau, nên báo ngay từ lần đầu.
+LIB = open(os.path.join(os.path.dirname(__file__), "..", "app", "vendor", "preact-htm.js"), encoding="utf-8").read(); K = "if(void 0!==_.constructor)return null"; assert LIB.count(K) == 1
+LIB = LIB.replace(K, 'if(void 0!==_.constructor){console.error("Vẽ thứ không phải phần tử giao diện: "+(typeof _=="function"?_.name:JSON.stringify(Object.keys(_)))+" trong <"+(_.__&&_.__.type&&(_.__.type.name||_.__.type))+">");return null}')
 class Kit:
     def __init__(self, w=1366, h=860, claude=True, mobile=False, clock=None):
         self.w = w
         self.srv = serve(); self.pw = sync_playwright().start(); self.b = self.pw.chromium.launch(executable_path=os.environ.get("CHROME") or None, args=["--no-sandbox"])
         self.ctx = self.b.new_context(viewport={"width": w, "height": h}, locale="vi-VN", timezone_id="Asia/Ho_Chi_Minh", has_touch=mobile, is_mobile=mobile, device_scale_factor=1)
         self.p = self.ctx.new_page(); self.err = []; self.blobs = {}; self.dl = {}
+        self.ctx.route("**/vendor/preact-htm.js", lambda r: r.fulfill(body=LIB, content_type="text/javascript"))
         self.p.on("console", lambda m: m.type == "error" and self.err.append(m.text + " @" + (m.location.get("url") or "").split("/")[-1]))
         self.p.on("pageerror", lambda e: self.err.append("PAGEERROR " + (e.stack or str(e))[:600]))
         self.p.set_default_timeout(8000)

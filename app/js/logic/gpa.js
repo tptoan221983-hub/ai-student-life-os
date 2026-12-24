@@ -9,19 +9,19 @@ export const PRESETS = {
     id: "bgd56", name: "Bộ GD&ĐT, Thông tư 56/2026",
     note: "Khóa tuyển sinh từ 2026. Điểm học phần làm tròn đến phần trăm. Học cải thiện lấy điểm nào do trường quy định, app đang lấy điểm cao nhất.",
     bands: [band(8.5, "A", 4), band(7, "B", 3), band(5.5, "C", 2), band(4, "D", 1), band(0, "F", 0)],
-    passMin: 4, compStep: 0, totalDigits: 2, gpaDigits: 2, retake: "best", classes: CLASS4,
+    passMin: 4, compStep: 0, totalDigits: 2, gpaDigits: 2, retake: "best", classes: CLASS4, drop: 10, // phải học lại quá 10% tín chỉ của ngành thì hạng Giỏi, Xuất sắc bị hạ một mức
   },
   bgd08: {
     id: "bgd08", name: "Bộ GD&ĐT, Thông tư 08/2021",
     note: "Các khóa tuyển sinh trước 2026. Điểm học phần làm tròn 1 chữ số thập phân. Học cải thiện lấy điểm nào do trường quy định, app đang lấy điểm cao nhất.",
     bands: [band(8.5, "A", 4), band(7, "B", 3), band(5.5, "C", 2), band(4, "D", 1), band(0, "F", 0)],
-    passMin: 4, compStep: 0, totalDigits: 1, gpaDigits: 2, retake: "best", classes: CLASS4,
+    passMin: 4, compStep: 0, totalDigits: 1, gpaDigits: 2, retake: "best", classes: CLASS4, drop: 5,
   },
   hcmut: {
     id: "hcmut", name: "ĐH Bách khoa, ĐHQG-HCM (khóa 2021 trở đi)",
     note: "9 mức A+ đến F; điểm thành phần làm tròn 0,5; tổng kết 0,1; GPA 0,01 từ học kỳ 1 năm 2026–2027. Theo Quyết định 1259/QĐ-ĐHBK ngày 16/3/2026 và hướng dẫn của Phòng Đào tạo. Học phần tốt nghiệp cần từ 5,5: đặt điểm qua môn trong từng môn.",
     bands: [band(9.5, "A+", 4), band(8.5, "A", 4), band(8, "B+", 3.5), band(7, "B", 3), band(6.5, "C+", 2.5), band(5.5, "C", 2), band(5, "D+", 1.5), band(4, "D", 1), band(0, "F", 0)],
-    passMin: 4, compStep: 0.5, totalDigits: 1, gpaDigits: 2, retake: "best", classes: CLASS4,
+    passMin: 4, compStep: 0.5, totalDigits: 1, gpaDigits: 2, retake: "best", classes: CLASS4, drop: 5,
     ban: { lab: 4 }, // mọi cột phải lớn hơn 0; cột thí nghiệm từ 4,0
   },
 };
@@ -79,7 +79,7 @@ export function banRisks(course, scheme) {
   });
 }
 
-const counts = (c) => c.status !== "withdrawn" && !c.noGpa;
+export const counts = (c) => c.status !== "withdrawn" && !c.noGpa;
 export const courseKey = (c) => norm(c.code || c.name).replace(/\s+/g, ""); // hai lần học cùng một môn có cùng khóa này
 
 export function gpaOf(courses, scheme, over = {}) {
