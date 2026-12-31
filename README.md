@@ -19,6 +19,15 @@ Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 
 Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline, chi tiêu, thống kê chạy giống nhau ở cả hai nơi và không cần AI.
 
+## Nhập ngày giờ và lịch thi
+
+- Ô ngày viết ngày/tháng/năm, ô giờ viết kiểu 24 giờ, không phụ thuộc ngôn ngữ của trình duyệt. Gõ `15/01/2027`, `15/1`, `15012027`, `13:30`, `7h30` hay `7 giờ tối` đều được. Rời ô thì app viết lại cho đủ và ghi thứ trong tuần. Bấm biểu tượng ở cuối ô để chọn bằng chuột.
+- Đọc không chắc thì app báo ngay tại ô và không lưu. App không đoán.
+- Trên điện thoại, ô ngày giờ mở bảng chọn của máy.
+- Form môn học có hai khung **Thi giữa kỳ** và **Thi cuối kỳ**: ngày, giờ, phòng và số phút. Chưa biết giờ thì để trống, lịch ghi là chưa có giờ và không báo trùng giờ.
+- Lịch thi giữa kỳ sửa ở form môn học hay ở trang Lịch thi đều là một. Xóa ngày thi giữa kỳ là gỡ lịch, có nút Hoàn tác.
+- Học kỳ ghi dài hơn một năm thì app báo có thể nhập nhầm ngày và chờ sinh viên sửa.
+
 ## Kế hoạch học được xếp thế nào
 
 - App lấy giờ rảnh, trần giờ mỗi ngày, số tín chỉ, độ khó, nền tảng, mục tiêu điểm, ngày thi và hạn nộp để chia chủ đề thành từng buổi.
@@ -72,7 +81,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | Thư mục | Nội dung |
 | --- | --- |
 | `app/` | Toàn bộ trang web. Module ES viết tay, không có bước dựng |
-| `app/js/logic/` | Phần tính toán: xếp lịch, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI. Không phụ thuộc trình duyệt hay AI |
+| `app/js/logic/` | Phần tính toán: xếp lịch, đọc ngày giờ gõ kiểu Việt Nam, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI. Không phụ thuộc trình duyệt hay AI |
 | `app/js/store.js` | Lớp kho duy nhất, mọi trang và agent đều đọc ghi qua đây. Mỗi lần sửa một phần thì đọc bản mới nhất trong kho rồi mới ghi, nên hai thiết bị không đè thay đổi của nhau |
 | `app/js/device.js` | Kho trên thiết bị (IndexedDB) cho bản chạy ngoài Claude |
 | `app/js/key.js` | Gọi Claude API bằng khóa của người dùng |
@@ -123,6 +132,7 @@ python3 test/e2e6.py    # lịch sử học, khôi phục, trang hỏng, câu tr
 python3 test/e2e7.py    # ngày thi, thi giữa kỳ, rút môn, đổi học kỳ, thẻ nhớ của môn đã thi
 python3 test/e2e8.py    # bảng điểm gõ thẳng vào ô: số liệu mẫu, dán khối, hoàn tác, thêm kỳ, điện thoại, nhập tệp Excel
 python3 test/e2e9.py    # có nên học cải thiện: nhận xét, chọn môn, đổi mức điểm, mục tiêu, môn đang học lại
+python3 test/e2e10.py   # gõ ngày giờ kiểu Việt Nam, bảng chọn, lịch thi giữa kỳ trong form môn học, tốc độ mở app
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

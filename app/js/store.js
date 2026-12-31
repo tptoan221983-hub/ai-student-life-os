@@ -120,7 +120,8 @@ function listen(n, c, b) {
 const LATE = 10000;
 export const list = (n) => { const c = open(n); return (c.arr ||= [...c.m].map(([id, d]) => ({ ...d, id }))); };
 export const get = (n, id) => { const d = open(n).m.get(id); return d ? { ...d, id } : null; };
-export const ready = (...ns) => ns.every((n) => open(n).ready);
+// Mở mọi bảng cùng lúc rồi mới xét. Xét tới đâu mở tới đó thì mỗi bảng phải chờ bảng trước trả lời, mở app chậm gấp chục lần.
+export const ready = (...ns) => ns.map(open).every((c) => c.ready);
 export const fresh = (n) => { const c = open(n); return c.fresh ? Promise.resolve() : new Promise((r) => c.wait.push(r)); };
 // Có bảng chưa đọc được (lỗi, hoặc quá 10 giây chưa trả lời) thì trang phải nói rõ thay vì để trống.
 export const stuck = () => S.mode === "real" && [...cols.values()].some((c) => !c.ready && (c.err || Date.now() - c.at > LATE));

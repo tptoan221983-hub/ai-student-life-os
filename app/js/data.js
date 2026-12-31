@@ -1,6 +1,6 @@
 // Truy vấn và thao tác nghiệp vụ trên kho dữ liệu. Mọi trang và agent đi qua đây để không lệch nhau.
 import { S, list, get, put, patch, del, mutate, add, use, ready, inClaude } from "./store.js";
-import { uid, today, nowMin, addDays, diffDays, weekStart, monthKey, toMin, hm, by, dm, dmy, dayName, range, cut, dur, num, clone, utf8, thi } from "./util.js";
+import { uid, today, nowMin, addDays, diffDays, weekStart, monthKey, toMin, hm, by, dm, dmy, dayName, range, cut, dur, num, clone, utf8, thi, norm } from "./util.js";
 import { occurrences, conflicts, KINDS } from "./logic/schedule.js";
 import { DEFAULT_CFG, sessionTitle, sessionScript, reschedule, hitBy, LEVELS, splitWork, workLeft, scopeOf } from "./logic/planner.js";
 import { needless, tooLate, counts, drift as driftOf, over } from "./logic/drift.js";
@@ -28,6 +28,8 @@ export const scheme = () => { const s = settings(); return s.schemeId === "custo
 
 export const semesters = () => [...list("semesters")].sort(by((x) => x.order ?? 0));
 export const semester = () => get("semesters", profile().semesterId || "") || semesters().at(-1) || null;
+// Học kỳ ghi dài hơn một năm là nhập nhầm ngày: lịch lớp lặp tới tận ngày kết thúc và kế hoạch chia sai số tuần.
+export const longTerm = (s) => !!(s?.start && s.end && diffDays(s.start, s.end) > 366);
 export const sortSems = async () => { for (const x of semOrder(semesters())) if (get("semesters", x.id)?.order !== x.order) await patch("semesters", x.id, { order: x.order }); };
 export const courses = (all) => list("courses").filter((c) => all || (c.semesterId === semester()?.id && c.status !== "withdrawn")).sort(by((c) => c.createdAt || 0));
 export const course = (id) => (id ? get("courses", id) : null);
@@ -101,15 +103,45 @@ const liveEvents = () => events().filter((e) => !quit(e.courseId));
 // Lịch thi lấy ở mọi học kỳ, nên đổi học kỳ đang học không làm mất ngày thi nào.
 const examined = () => list("courses").filter((c) => c.examDate && c.status !== "withdrawn");
 const examEvents = () => examined().map((c) => ({ id: "c-" + c.id, kind: "exam", title: `Thi ${c.name}${c.examTime ? "" : " (chưa có giờ)"}`, noTime: !c.examTime, courseId: c.id, date: c.examDate, start: c.examTime || "07:00", end: hm(Math.min(1439, toMin(c.examTime || "07:00") + (c.examMinutes || 90))), room: c.examRoom, virtual: true }));
-export const occs = (a, b) => once(`oc:${a}:${b}`, () => occurrences([...liveEvents(), ...examEvents()], a, b));
+// Lịch thi đã có ngày mà chưa có giờ: vẫn hiện trên lịch, ghi rõ là chưa có giờ.
+// Kỳ thi chưa có giờ tạm đứng ở 7:00 để có chỗ trên lịch. Chỗ nào hiện chữ thì không được ghi 07:00 như giờ thật.
+export const clock = (x) => (x.ev?.noTime ? "Cả ngày" : `${hm(x.start)}–${hm(x.end)}`);
+const shown = (e) => (e.noTime ? { ...e, title: `${e.title} (chưa có giờ)` } : e);
+export const occs = (a, b) => once(`oc:${a}:${b}`, () => occurrences([...liveEvents().map(shown), ...examEvents()], a, b));
 export const sesItem = (s) => ({ key: s.id, id: s.id, sid: s.id, date: s.date, start: s.start, end: s.end, kind: "study", title: titleOf(s), courseId: s.courseId, s });
 export const agenda = (a, b) => [...occs(a, b), ...sessions().filter((s) => s.date >= a && s.date <= b && !["skipped", "waiting"].includes(s.status)).map(sesItem)].sort((x, y) => (x.date < y.date ? -1 : x.date > y.date ? 1 : x.start - y.start));
-export const clashes = (a, b) => { const live = new Set(active().map((s) => s.id)); return conflicts(agenda(a, b).filter((x) => !x.s || (x.s.status === "planned" && live.has(x.s.id)))); };
+export const clashes = (a, b) => { const live = new Set(active().map((s) => s.id)); return conflicts(agenda(a, b).filter((x) => !x.ev?.noTime && (!x.s || (x.s.status === "planned" && live.has(x.s.id))))); };
 export const examList = () => [
   ...examined().map((c) => ({ id: "c-" + c.id, courseId: c.id, name: c.name, date: c.examDate, time: c.examTime, room: c.examRoom, kind: "Cuối kỳ" })),
-  ...liveEvents().filter((e) => e.kind === "exam" && e.date).map((e) => ({ id: e.id, courseId: e.courseId, name: e.title, date: e.date, time: e.start, room: e.room, kind: "Kiểm tra", ev: e })),
-  ...liveTasks().filter((t) => ["midterm", "final", "quiz"].includes(t.type) && t.due && t.status !== "done" && !(t.type === "final" && course(t.courseId)?.examDate === t.due)).map((t) => ({ id: t.id, courseId: t.courseId, name: t.title, date: t.due, time: t.dueTime, kind: "Từ danh sách việc", task: t })),
+  ...liveEvents().filter((e) => e.kind === "exam" && e.date).map((e) => ({ id: e.id, courseId: e.courseId, name: e.title, date: e.date, time: e.noTime ? "" : e.start, room: e.room, kind: isMid(e) ? "Giữa kỳ" : "Kiểm tra", ev: e })),
+  ...liveTasks().filter((t) => ["midterm", "final", "quiz"].includes(t.type) && t.due && t.status !== "done" && !(t.type === "final" && course(t.courseId)?.examDate === t.due) && !(t.type === "midterm" && midEvent(t.courseId)?.date === t.due)).map((t) => ({ id: t.id, courseId: t.courseId, name: t.title, date: t.due, time: t.dueTime, kind: "Từ danh sách việc", task: t })),
 ].sort(by((x) => x.date + (x.time || "")));
+
+// ---- Thi giữa kỳ ----
+// Lịch thi giữa kỳ là một lịch thi trong thời khóa biểu, nên form môn học, lịch thi, kế hoạch học và lời nhắc cùng đọc một chỗ.
+// mid ghi rõ có phải thi giữa kỳ không; lịch cũ hoặc lấy từ thư chưa có mid thì nhìn tên.
+export const isMid = (e) => e.kind === "exam" && !!e.date && (e.mid ?? /giua k[iy]\b/.test(norm(e.title)));
+const soonest = (xs) => { const t = today(), s = [...xs].sort(by((x) => x[0])); return (s.find(([d]) => d >= t) || s.at(-1))?.[1] || null; };
+export const midEvent = (cid) => (cid ? soonest(events().filter((e) => e.courseId === cid && isMid(e)).map((e) => [e.date, e])) : null);
+const midTask = (cid) => (cid ? soonest(tasks().filter((k) => k.courseId === cid && k.type === "midterm" && k.due && k.status !== "done").map((k) => [k.due, k])) : null);
+// Những gì đang ghi về kỳ thi giữa kỳ của môn, để đổ vào form. Chưa có lịch thi mà có việc loại Thi giữa kỳ thì lấy ngày của việc đó.
+export function midInfo(cid) {
+  const ev = midEvent(cid), task = ev ? null : midTask(cid);
+  return { ev, task, date: ev?.date || task?.due || "", time: ev ? (ev.noTime ? "" : ev.start) : task?.dueTime && task.dueTime !== "23:59" ? task.dueTime : "", room: ev?.room || "", minutes: ev && !ev.noTime ? Math.max(15, toMin(ev.end) - toMin(ev.start)) : 60, ch: ev?.chapterIds || task?.chapterIds || [] };
+}
+const midName = (n) => `Thi giữa kỳ ${n}`;
+// x: { date, time, room, minutes, ch }; was: midInfo lúc mở form; old: tên môn trước khi sửa. Để trống ngày là gỡ lịch thi. Trả về hàm hoàn tác khi có gỡ.
+export async function saveMid(c, x, was, old) {
+  const { ev, task } = was;
+  if (!x.date) {
+    if (ev) { await del("timetables", ev.id); return () => put("timetables", ev); }
+    if (task) { await patch("tasks", task.id, { due: "" }); return () => patch("tasks", task.id, { due: task.due }); } return null;
+  }
+  const s = x.time || "07:00", next = { ...(ev || { id: uid(), kind: "exam", teacher: "", note: "", wage: null, source: "manual" }), title: !ev || [midName(old), midName(c.name)].includes(ev.title) ? midName(c.name) : ev.title, mid: true, courseId: c.id, date: x.date, start: s, end: hm(Math.min(1439, toMin(s) + x.minutes)), noTime: !x.time, room: x.room, chapterIds: x.ch };
+  if (!ev || JSON.stringify({ ...ev, noTime: !!ev.noTime }) !== JSON.stringify({ ...ev, ...next })) await put("timetables", next);
+  if (task && (task.due !== x.date || (x.time && task.dueTime !== x.time))) await patch("tasks", task.id, { due: x.date, ...(x.time ? { dueTime: x.time } : {}) });
+  return null;
+}
 
 // Kỳ thi trong học kỳ của môn đã có chương. Kế hoạch học xong phạm vi và xếp buổi ôn trước các kỳ thi này.
 // Cùng môn, cùng ngày mà ghi ở hai nơi thì tính một, ưu tiên nơi đã khai phạm vi.
@@ -214,15 +246,17 @@ export function proposeReview(courseId, topicIds, minutes = 30) {
 
 const attLine = (cid) => { const a = attOf(cid); return a.count || a.rule ? `, vắng ${num(a.lost, a.lost % 1 ? 1 : 0)} buổi${a.left != null ? `, còn được vắng ${a.left}` : ""}` : ""; };
 
+const midLine = (cid) => { const e = midInfo(cid), n = e.date && diffDays(today(), e.date); return e.date ? (n < 0 ? `, đã thi giữa kỳ ${dmy(e.date)}` : `, thi giữa kỳ ${dmy(e.date)}${e.time ? ` ${e.time}` : ""} (còn ${n} ngày)`) : ", chưa có ngày thi giữa kỳ"; };
+
 // ---- Bản tóm tắt cho AI ----
 export function stateText() {
   const t = today(), sc = scheme(), g = gpaNow(), w = week(), p = profile();
   const L = [`Sinh viên: ${p.name || "chưa đặt tên"}. Học kỳ: ${semester()?.name || "chưa khai báo"}. Mục tiêu GPA học kỳ: ${settings().targetGpa || "chưa đặt"}.`];
-  L.push("LỊCH 7 NGÀY TỚI:"); for (const d of range(t, addDays(t, 6))) { const a = agenda(d, d); L.push(`- ${dayName(d)}: ${a.length ? a.map((x) => `${hm(x.start)}–${hm(x.end)} ${KINDS[x.kind].label}: ${x.title}${x.courseId && x.kind === "study" ? ` (${course(x.courseId)?.name})` : ""}${x.s?.status === "done" ? " [đã xong]" : ""}`).join("; ") : "trống"}`); }
+  L.push("LỊCH 7 NGÀY TỚI:"); for (const d of range(t, addDays(t, 6))) { const a = agenda(d, d); L.push(`- ${dayName(d)}: ${a.length ? a.map((x) => `${clock(x)} ${KINDS[x.kind].label}: ${x.title}${x.courseId && x.kind === "study" ? ` (${course(x.courseId)?.name})` : ""}${x.s?.status === "done" ? " [đã xong]" : ""}`).join("; ") : "trống"}`); }
   const miss = missed(60), dr = drift(); L.push(`BUỔI BỎ LỠ: ${miss.length ? miss.slice(-8).map((s) => `${dm(s.date)} ${course(s.courseId)?.name || ""}: ${titleOf(s)}`).join("; ") : "không có"}`);
   if (dr.n) L.push(`KẾ HOẠCH CẦN CẬP NHẬT: ${[dr.tasks.length && `chưa có giờ làm: ${dr.tasks.slice(0, 5).map((k) => k.title).join(", ")}`, ...dr.topics.map((x) => `${x.n} chủ đề ${x.c.name} chưa có buổi học`), dr.exams.length && `kỳ thi chưa có buổi ôn: ${dr.exams.map((e) => `${e.name} ${dm(e.date)}`).join(", ")}`, dr.late.length && `${dr.late.length} buổi nằm sau hạn`, dr.extra.length && `${dr.extra.length} buổi không còn cần`].filter(Boolean).join("; ")}.`);
   const o = openTasks(); L.push(`DEADLINE CHƯA XONG (${o.length}): ${o.slice(0, 20).map((k) => `${k.title}${k.due ? `, hạn ${dmy(k.due)} ${k.dueTime || ""}` : ", chưa có hạn"}, ${STATUS[k.status]}${k.courseId ? ", " + course(k.courseId)?.name : ""}`).join("; ") || "không có"}`);
-  L.push("MÔN HỌC:"); for (const c of courses()) { const q = progOf(c.id), l = lagOf(c.id), r = sc ? courseResult(c, sc) : null, wk = weakTopics(chapters(c.id), progress(c.id), 4); L.push(`- ${c.name} (${c.credits} tín chỉ, nền ${LEVELS[c.level || 3]}, độ khó ${c.difficulty || 3}/5): học xong ${q.done}/${q.topics} chủ đề, mức hiểu ${q.mastery}%, chậm ${l.miss} buổi, còn ${dur(l.left)} theo kế hoạch${attLine(c.id)}${c.examDate ? `, thi ${dmy(c.examDate)} (còn ${diffDays(t, c.examDate)} ngày)` : ", chưa có ngày thi"}${r ? (r.complete ? `, tổng kết ${totalText(r)} (chính thức)` : `, đã có ${r.wDone}% trọng số điểm`) : ""}${wk.length ? `, yếu: ${wk.map((x) => x.t.title).join(", ")}` : ""}`); }
+  L.push("MÔN HỌC:"); for (const c of courses()) { const q = progOf(c.id), l = lagOf(c.id), r = sc ? courseResult(c, sc) : null, wk = weakTopics(chapters(c.id), progress(c.id), 4); L.push(`- ${c.name} (${c.credits} tín chỉ, nền ${LEVELS[c.level || 3]}, độ khó ${c.difficulty || 3}/5): học xong ${q.done}/${q.topics} chủ đề, mức hiểu ${q.mastery}%, chậm ${l.miss} buổi, còn ${dur(l.left)} theo kế hoạch${attLine(c.id)}${midLine(c.id)}${c.examDate ? `, thi ${dmy(c.examDate)} (còn ${diffDays(t, c.examDate)} ngày)` : ", chưa có ngày thi cuối kỳ"}${r ? (r.complete ? `, tổng kết ${totalText(r)} (chính thức)` : `, đã có ${r.wDone}% trọng số điểm`) : ""}${wk.length ? `, yếu: ${wk.map((x) => x.t.title).join(", ")}` : ""}`); }
   const md = mids().filter((e) => e.date >= t); if (md.length) L.push(`KỲ THI TRONG HỌC KỲ SẮP TỚI: ${md.map((e) => { const z = midScope(e); return `${e.name} (${course(e.courseId).name}) ngày ${dmy(e.date)}, chương ${z.chs.map((h) => h.no).join(", ")}${z.guess ? " (phạm vi tạm tính, sinh viên chưa khai)" : ""}`; }).join("; ")}.`);
   L.push(`TUẦN NÀY: xong ${w.done}/${w.total} buổi, học thật ${dur(w.realMin)} trên kế hoạch ${dur(w.planMin)}${settings().weekGoal ? `, mục tiêu tuần ${dur(settings().weekGoal)}` : ""}. Chuỗi ngày học: ${streakNow().now}.`);
   if (g) L.push(`GPA: học kỳ ${g.sem.gpa4 ?? "chưa đủ dữ liệu"} (tính trên ${g.sem.credits} tín chỉ đã đủ điểm, thiếu điểm ${g.sem.missing.length} môn); tích lũy ${g.cum.gpa4 ?? "chưa có"}.`); else L.push("GPA: chưa chọn quy chế điểm.");
@@ -267,7 +301,7 @@ const CAL = "Google Calendar";
 export function calendarItems(days = 7) { const t = today(), to = addDays(t, days), n = settings().noti.lead, sent = settings().gcal || {}; const out = [], live = new Set(); const push = (k, sig, body) => { live.add(k); if (sent[k]?.sig !== sig) out.push({ k, sig, old: sent[k]?.id || null, body }); };
   for (const s of active()) if (s.status === "planned" && s.date >= t && (s.date <= to || sent["s:" + s.id]) && (s.date > t || s.start > nowMin())) push("s:" + s.id, `${s.date}:${s.start}:${s.end}`, { summary: `Tự học: ${titleOf(s)}`, startTime: `${s.date}T${hm(s.start)}:00`, endTime: `${s.date}T${hm(s.end)}:00`, description: scriptOf(s).blocks.map((b) => `${hm(b.a)} ${b.t}`).join("<br>"), overrideReminders: n.study.slice(0, 3).map((m) => ({ method: "popup", minutes: m })) });
   for (const k of openTasks()) if (k.due && k.due >= t && (k.due <= addDays(t, 30) || sent["t:" + k.id])) { const m = toMin(k.dueTime || "23:59"); push("t:" + k.id, `${k.due}:${m}`, { summary: `Hạn nộp: ${k.title}`, startTime: `${k.due}T${hm(Math.max(0, m - 30))}:00`, endTime: `${k.due}T${hm(m)}:00`, availability: "AVAILABILITY_FREE", overrideReminders: n.deadline.slice(0, 5).map((x) => ({ method: "popup", minutes: x })) }); }
-  for (const e of examList()) if (!e.task && e.date >= t && (e.date <= addDays(t, 60) || sent["e:" + e.id])) { const m = toMin(e.time || "07:00"), len = (e.id.startsWith("c-") && course(e.courseId)?.examMinutes) || 90; push("e:" + e.id, `${e.date}:${e.time ? m : "day"}`, { summary: e.time ? thi(e.name) : `${thi(e.name)} (chưa có giờ)`, ...(e.time ? { startTime: `${e.date}T${hm(m)}:00`, endTime: `${e.date}T${hm(Math.min(1439, m + len))}:00` } : { allDay: true, startTime: `${e.date}T00:00:00`, endTime: `${addDays(e.date, 1)}T00:00:00` }), ...(e.room ? { location: e.room } : {}), overrideReminders: n.exam.slice(0, 5).map((x) => ({ method: "popup", minutes: x })) }); }
+  for (const e of examList()) if (!e.task && e.date >= t && (e.date <= addDays(t, 60) || sent["e:" + e.id])) { const m = toMin(e.time || "07:00"), len = (e.ev ? toMin(e.ev.end) - toMin(e.ev.start) : course(e.courseId)?.examMinutes) || 90; push("e:" + e.id, `${e.date}:${e.time ? m : "day"}`, { summary: e.time ? thi(e.name) : `${thi(e.name)} (chưa có giờ)`, ...(e.time ? { startTime: `${e.date}T${hm(m)}:00`, endTime: `${e.date}T${hm(Math.min(1439, m + len))}:00` } : { allDay: true, startTime: `${e.date}T00:00:00`, endTime: `${addDays(e.date, 1)}T00:00:00` }), ...(e.room ? { location: e.room } : {}), overrideReminders: n.exam.slice(0, 5).map((x) => ({ method: "popup", minutes: x })) }); }
   // Mục app đã tạo trước đây mà nay không còn (buổi bị thay, việc đã xong): xóa khỏi Google Calendar.
   const keep = new Set([...active().filter((s) => ["planned", "done"].includes(s.status)).map((s) => `s:${s.id}`), ...openTasks().filter((k) => k.due).map((k) => "t:" + k.id), ...examList().map((e) => "e:" + e.id)]);
   for (const [k, v] of Object.entries(sent)) if (v.id && !live.has(k) && !keep.has(k) && v.sig.slice(0, 10) >= t) out.push({ k, old: v.id, body: null });

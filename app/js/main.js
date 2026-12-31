@@ -3,7 +3,7 @@ import { html, render, useStore, useState, useEffect, useErrorBoundary, Whole, T
 import { S, connect, ready, list, onStore, unsaved, bump, inClaude, exportAll, saveAs } from "./store.js";
 import { today, cut } from "./util.js";
 import { Side, TabBar, useRoute, setAssistantOpener } from "./shell.js";
-import { tick, onNoti, pushNoti, settings } from "./data.js";
+import { tick, onNoti, pushNoti, settings, CORE } from "./data.js";
 import { Drawer } from "./pages/assistant.js";
 import { Welcome } from "./start.js";
 import { applyMode, mode } from "./pages/prefs.js";
@@ -40,7 +40,7 @@ function App() {
   useStore(); const r = useRoute(), [ai, setAi] = useState(null);
   useEffect(() => { setAssistantOpener((text) => setAi({ text, k: Date.now() })); }, []);
   if (S.mode === "boot") return html`<div class="welcome"><h1>Hôm nay học gì, học ở trang nào, làm bài nào</h1><p class="ink2">${S.slow ? "Kết nối kho dữ liệu lâu hơn thường lệ. Vẫn đang thử, bạn chưa cần tải lại." : "Đang mở kho dữ liệu của bạn…"}</p><div class="sk" style="height:180px"></div><div class="sk" style="height:90px"></div></div>`;
-  const fresh = ready("settings", "semesters", "courses", "profile"), empty = fresh && !settings().onboarded && !list("semesters").length && !list("courses").length;
+  ready(...CORE); const fresh = ready("settings", "semesters", "courses", "profile"), empty = fresh && !settings().onboarded && !list("semesters").length && !list("courses").length;
   if (empty && S.mode !== "demo" && r.name !== "check") return html`<${Welcome} /><${Modals} /><${Toasts} />`;
   const P = PAGES[r.name] || Home;
   return html`<div class="app"><${Side} r=${r} /><div class="main"><${Guard} key=${r.name + (["course"].includes(r.name) ? r.args[0] : r.args.join("-"))} name=${r.name}><${P} args=${r.args} name=${r.name} /><//></div></div><${TabBar} r=${r} />${ai && html`<${Drawer} key=${ai.k} first=${ai.text} close=${() => setAi(null)} />`}<${Running} r=${r} /><${Modals} /><${Toasts} />`;

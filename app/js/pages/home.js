@@ -1,10 +1,10 @@
 import { html, Card, Btn, Icon, Chip, Empty, useState, useEffect, openModal, cx, Columns, go, Loading, IB } from "../ui.js";
 import { ready } from "../store.js";
 import { Page, hello, askAI } from "../shell.js";
-import { CORE, titleOf, scriptOf, course, courses, tone, agenda, openTasks, week, gpaNow, semester, semesters, saveProfile, settings, saveSettings, notis, readNoti, chapters, events, list, dueCards, active, missed, spare } from "../data.js";
+import { CORE, titleOf, scriptOf, course, courses, tone, agenda, clock, openTasks, week, gpaNow, semester, semesters, saveProfile, settings, saveSettings, notis, readNoti, chapters, events, list, dueCards, active, missed, spare } from "../data.js";
 import { today, nowMin, hm, dayName, dur, sum, num, relDay, cut, diffDays, dm } from "../util.js";
 import { KINDS, roomText } from "../logic/schedule.js";
-import { Script, CourseChip, finishSession, TaskRow, TaskForm, CourseForm, SemesterForm, examSoon } from "../parts.js";
+import { Script, CourseChip, finishSession, TaskRow, TaskForm, CourseForm, SemesterForm, TermCheck, examSoon } from "../parts.js";
 import { BusyDialog, Waiting } from "../flex.js";
 import { AttMenu } from "../attendance.js";
 import { GoalTiles } from "../rhythm.js";
@@ -39,9 +39,9 @@ function Next() {
 }
 
 function Today() {
-  const t = today(), m = nowMin(), a = agenda(t, t).filter((x) => x.s?.status !== "waiting"), at = a.findIndex((x) => x.end > m);
+  const t = today(), m = nowMin(), a = agenda(t, t).filter((x) => x.s?.status !== "waiting"), at = a.findIndex((x) => !x.ev?.noTime && x.end > m);
   const line = html`<li class="nowline" aria-hidden="true">${hm(m)}</li>`;
-  return html`<${Card} title="Lịch hôm nay" actions=${html`<a class="btn sm" href="#timetable">Cả tuần</a>`}>${a.length ? html`<ul class="day-l">${a.map((x, i) => html`${i === at && line}<li class=${cx((x.end <= m || (x.s && (x.s.status === "done" || spare(x.s)))) && "off")}><time>${hm(x.start)}–${hm(x.end)}</time><span class="stack g4">${x.s ? html`<a class="link" href=${`#session-${x.s.id}`}>${x.title}</a>` : html`<span style="font-weight:500">${x.title}</span>`}<span class="sm mut">${[x.s && course(x.courseId)?.name, roomText(x.kind, x.ev?.room), x.ev?.teacher].filter(Boolean).join(", ")}</span></span>${x.s ? (x.s.status === "done" ? html`<${Chip} tone="mint">Đã xong<//>` : spare(x.s) ? html`<${Chip}>Không cần nữa<//>` : html`<${Chip} tone=${tone(course(x.courseId))}>Tự học<//>`) : html`<span class="row g4"><${Chip} tone=${KINDS[x.kind].tone}>${KINDS[x.kind].label}<//><${AttMenu} x=${x} /></span>`}</li>`)}${at < 0 && line}</ul>` : html`<p class="ink2">Hôm nay chưa có lịch nào.</p>`}<//>`;
+  return html`<${Card} title="Lịch hôm nay" actions=${html`<a class="btn sm" href="#timetable">Cả tuần</a>`}>${a.length ? html`<ul class="day-l">${a.map((x, i) => html`${i === at && line}<li class=${cx(((x.end <= m && !x.ev?.noTime) || (x.s && (x.s.status === "done" || spare(x.s)))) && "off")}><time>${clock(x)}</time><span class="stack g4">${x.s ? html`<a class="link" href=${`#session-${x.s.id}`}>${x.title}</a>` : html`<span style="font-weight:500">${x.title}</span>`}<span class="sm mut">${[x.s && course(x.courseId)?.name, roomText(x.kind, x.ev?.room), x.ev?.teacher].filter(Boolean).join(", ")}</span></span>${x.s ? (x.s.status === "done" ? html`<${Chip} tone="mint">Đã xong<//>` : spare(x.s) ? html`<${Chip}>Không cần nữa<//>` : html`<${Chip} tone=${tone(course(x.courseId))}>Tự học<//>`) : html`<span class="row g4"><${Chip} tone=${KINDS[x.kind].tone}>${KINDS[x.kind].label}<//><${AttMenu} x=${x} /></span>`}</li>`)}${at < 0 && line}</ul>` : html`<p class="ink2">Hôm nay chưa có lịch nào.</p>`}<//>`;
 }
 
 function Left() {
@@ -57,7 +57,7 @@ export default function Home() {
   const dueToday = o.filter((k) => k.due === t).length;
   return html`<${Page} title=${dayName(t) + ", " + hm(nowMin())}>
     <div class="row wrap sp" style="margin:0 0 18px"><div><p style="font-size:18px;font-weight:600">${hello()}</p><p class="ink2">${left.length ? `Còn ${left.length} buổi tự học` : ss.length ? "Đã xong các buổi tự học hôm nay" : "Hôm nay không có buổi tự học"}${dueToday ? `, ${dueToday} deadline trong ngày` : ""}${ex ? `. Kỳ thi gần nhất: ${cut(ex.name, 40)}, ${ex.date === t ? "hôm nay" : `còn ${diffDays(t, ex.date)} ngày`}` : ""}.</p></div><div class="row"><${Btn} icon="calendar-x" onClick=${() => openModal(BusyDialog)}>Tôi bận<//><${Btn} icon="plus" onClick=${() => openModal(TaskForm)}>Thêm việc<//></div></div>
-    <${NextTerm} /><${Drift} /><${Waiting} open=${(ids) => openModal(BusyDialog, { ids })} />
+    <${TermCheck} s=${semester()} /><${NextTerm} /><${Drift} /><${Waiting} open=${(ids) => openModal(BusyDialog, { ids })} />
     <div class="home"><div class="stack g24"><${WeekCard} /><${Setup} /><${Next} /><${Today} /><${Left} /></div>
     <div class="stack g24">
       <dl class="stats" style="margin:0"><div><dt>Dự kiến học hôm nay</dt><dd>${dur(sum(ss, (s) => s.end - s.start))}</dd></div><div><dt>Buổi đã xong tuần này</dt><dd>${w.done}/${w.total}</dd></div>${g?.sem.gpa4 == null && g?.cum.gpa4 != null ? html`<div><dt>GPA tích lũy</dt><dd>${num(g.cum.gpa4, 2)} <small><a href="#grades">học kỳ này chưa đủ điểm</a></small></dd></div>` : html`<div><dt>GPA học kỳ</dt><dd>${g?.sem.gpa4 != null ? html`${num(g.sem.gpa4, 2)} ${g.sem.missing.length > 0 && html`<small>thiếu điểm ${g.sem.missing.length} môn</small>`}` : html`<small><a href="#grades">${g ? "Chưa đủ điểm để tính" : "Chưa chọn quy chế"}</a></small>`}</dd></div>`}<div><dt>Môn đang học</dt><dd>${courses().length} ${dc > 0 && html`<small><a href="#cards">${dc} thẻ đến hạn</a></small>`}</dd></div><${GoalTiles} /></dl>
