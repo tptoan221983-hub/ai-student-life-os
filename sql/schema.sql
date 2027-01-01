@@ -503,7 +503,7 @@ create table pomodoro_sessions (
   topic_id    uuid,
   started_at  timestamptz not null,
   minutes     int not null check (minutes between 1 and 600),
-  kind        text not null default 'focus' check (kind in ('focus', 'manual', 'self')), -- đồng hồ, đánh dấu đã học, tự ghi
+  kind        text not null default 'focus' check (kind in ('focus', 'manual', 'self', 'oral')), -- đồng hồ, đánh dấu đã học, tự ghi, vấn đáp
   note        text not null default '',
   foreign key (user_id, session_id) references study_sessions (user_id, id) on delete set null (session_id),
   foreign key (user_id, course_id)  references courses (user_id, id) on delete cascade,
@@ -610,6 +610,7 @@ create table flashcards (
   repetitions int not null default 0,
   lapses      int not null default 0,
   due_on      date,                                        -- null là thẻ mới
+  unique (user_id, id),
   foreign key (user_id, course_id)   references courses (user_id, id) on delete cascade,
   foreign key (user_id, topic_id)    references course_topics (user_id, id) on delete set null (topic_id),
   foreign key (user_id, document_id) references documents (user_id, id) on delete set null (document_id)
@@ -702,6 +703,48 @@ create table group_results (                                -- bài bạn trong 
   foreign key (user_id, exam_id) references exams (user_id, id) on delete cascade
 );
 create unique index group_results_member_key on group_results (exam_id, lower(member_name));
+
+create table oral_sessions (                                -- một buổi vấn đáp: AI đọc câu hỏi, sinh viên trả lời bằng miệng hoặc gõ
+  id          uuid primary key default gen_random_uuid(),
+  user_id     uuid not null references users on delete cascade,
+  course_id   uuid,                                        -- null: chủ đề tự ghi, hoặc môn đã xóa
+  title       text not null check (length(trim(title)) > 0),
+  source      text not null check (source in ('course', 'cards', 'free')),
+  lang        text not null default 'vi' check (lang in ('vi', 'en')),
+  level       smallint not null default 2 check (level between 1 and 3),
+  started_at  timestamptz not null default now(),
+  finished_at timestamptz,
+  minutes     int check (minutes between 1 and 600),
+  unique (user_id, id),
+  foreign key (user_id, course_id) references courses (user_id, id) on delete set null (course_id)
+);
+create index on oral_sessions (user_id, started_at desc);
+create table oral_answers (                                 -- từng câu trong buổi; chỉ lưu chữ, không lưu âm thanh
+  user_id     uuid not null references users on delete cascade,
+  session_id  uuid not null,
+  position    smallint not null check (position between 1 and 10),
+  topic_id    uuid,
+  card_id     uuid,                                        -- khi hỏi từ thẻ nhớ
+  question    text not null,
+  key_points  text[] not null check (cardinality(key_points) between 1 and 4),  -- các ý phải có
+  model_answer text not null,
+  said        text[] not null default '{}' check (cardinality(said) <= 2),      -- lần đầu và lần trả lời câu hỏi thêm
+  hits        smallint[] not null default '{}' check (hits <@ array[1, 2, 3, 4]::smallint[]),  -- ý đã nói đúng, đếm từ 1
+  verdict     text not null check (verdict in ('ok', 'near', 'no', 'skip')),
+  graded_by   text not null default 'ai' check (graded_by in ('ai', 'user')),
+  hinted      boolean not null default false,
+  feedback    text not null default '',
+  wrong       text not null default '',
+  corrected   text not null default '',                    -- câu tiếng Anh đã sửa, khi luyện nói tiếng Anh
+  document_id uuid,                                        -- null: AI tự soạn, không trích từ tài liệu
+  page        int check (page > 0),
+  primary key (session_id, position),
+  foreign key (user_id, session_id)  references oral_sessions (user_id, id) on delete cascade,
+  foreign key (user_id, topic_id)    references course_topics (user_id, id) on delete set null (topic_id),
+  foreign key (user_id, card_id)     references flashcards (user_id, id) on delete set null (card_id),
+  foreign key (user_id, document_id) references documents (user_id, id) on delete set null (document_id),
+  check (document_id is null or page is not null)
+);
 
 -- ============ 7. Thông báo ============
 create table notification_settings (

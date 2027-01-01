@@ -22,7 +22,7 @@ export function Rhythm() {
 }
 
 // ---- Các lần học: xem lại, ghi lần học không có trong kế hoạch, xóa lần ghi nhầm ----
-const FROM = { focus: "đồng hồ", manual: "đánh dấu đã học", self: "tự ghi" };
+const FROM = { focus: "đồng hồ", manual: "đánh dấu đã học", self: "tự ghi", oral: "vấn đáp" };
 const what = (l) => { const s = l.sessionId && session(l.sessionId); return s ? titleOf(s) : l.note || maps().topics.get(l.topicId)?.t.title || "Học ngoài kế hoạch"; };
 export function LogForm({ close, l = {} }) {
   const [f, up, b] = useForm({ courseId: "", date: today(), min: "", note: "", ...l }), [err, setErr] = useState("");

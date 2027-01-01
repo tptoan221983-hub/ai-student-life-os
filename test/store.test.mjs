@@ -95,3 +95,9 @@ test("bản tạm trong trình duyệt gộp vào tài khoản: kho thắng khi 
   s.fail = "quota_exceeded"; await assert.rejects(a.m.takeLeft()); assert.ok(mem["slos:v1"], "hỏng thì bản tạm còn"); s.fail = null; await a.m.takeLeft();
   assert.deepEqual(s.at("settings/main"), { theme: "light", onboarded: true }); assert.equal(s.at("tasks/t").title, "kho"); assert.equal(s.at("tasks/n").title, "mới"); assert.deepEqual(s.at("transactions/m").items, [{ id: "a", amount: 1 }, { id: "b", amount: 2 }]); assert.equal(s.at("la/x"), undefined); assert.equal(mem["slos:v1"], undefined); assert.equal(a.m.S.left, 0); assert.equal(a.m.get("tasks", "n").title, "mới"); delete globalThis.localStorage;
 });
+test("tài liệu lớn ghi hỏng: loại cần giữ thì ghi lại được, bỏ thì đọc đúng bản trong kho; loại thường không vướng hàng chờ", async () => {
+  const s = server({ "oral_answers/a": { n: 1 } }), a = await machine(s, "tasks"); s.fail = "permission_denied";
+  await assert.rejects(a.m.store("questions", "q", { n: 1 })); assert.equal(a.m.S.failed.length, 0); await assert.rejects(a.m.store("oral_answers", "b", { n: 2 }, true)); assert.equal(a.m.S.failed.length, 1); assert.equal(a.m.unsaved(), true);
+  s.fail = null; await a.m.retryFailed(); assert.deepEqual(s.at("oral_answers/b"), { n: 2 }); assert.equal(a.m.S.failed.length, 0);
+  s.fail = "permission_denied"; await assert.rejects(a.m.store("oral_answers", "a", { n: 9 }, true)); assert.equal((await a.m.load("oral_answers", "a")).n, 9); s.fail = null; a.m.dropFailed(); assert.equal((await a.m.load("oral_answers", "a")).n, 1);
+});

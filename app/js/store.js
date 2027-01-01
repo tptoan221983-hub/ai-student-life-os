@@ -154,8 +154,8 @@ function line(n, id, b, big) {
   p.busy = false; p.done = new Promise((a, c) => { p.ok = a; p.no = c; }); p.done.catch(() => {});
   pend.set(key, p); queue.push(p); return p;
 }
-function change(n, id, how, { b = be, big = false } = {}) {
-  const p = line(n, id, b, big), fn = typeof how === "function"; p.rev++;
+function change(n, id, how, { b = be, big = false, keep = false } = {}) {
+  const p = line(n, id, b, big), fn = typeof how === "function"; p.rev++; p.keep ||= keep;
   if (!fn) { p.full = true; p.v = how; p.fns = []; } else if (p.full) p.v = run([how], p.v); else p.fns.push(how);
   if (!big && b === be) { const c = open(n), v = fn ? run([how], c.m.get(id)) : how; if (v) c.m.set(id, v); else c.m.delete(id); c.arr = null; }
   S.saving = pend.size; bump(); pump(); return p.done;
@@ -176,7 +176,7 @@ async function push(p) {
     const c = col(); if (c) { const now = c.raw.get(p.id), x = same(now, raw) ? v : now; if (x) c.m.set(p.id, x); else c.m.delete(p.id); c.arr = null; }
     p.ok(v);
   } catch (e) {
-    pend.delete(p.key); p.busy = false; p.e = e; if (!p.big) p.be.failed.push(p);
+    pend.delete(p.key); p.busy = false; p.e = e; if (!p.big || p.keep) p.be.failed.push(p);
     // Chưa ghi được lần nào mà bị từ chối thẳng: nhiều khả năng tài khoản chỉ có quyền xem trang này.
     if (p.be === be && !wrote && S.mode === "real" && !LATER.includes(e?.code) && e?.code !== "quota_exceeded") S.deny = true;
     p.no(e);
@@ -205,15 +205,16 @@ export const unsaved = () => [...pend.values()].some((p) => solid(p.be)) || [be,
 export const cutOff = () => S.mode === "real" && [...cols.values()].some((c) => c.err);
 export const settled = () => Promise.allSettled([...pend.values()].map((p) => p.done));
 export function retryFailed(auto) { const f = be.failed.filter((p) => !auto || !NEVER.includes(p.e?.code)); f.forEach((p) => line(p.n, p.id, p.be, p.big)); S.saving = pend.size; bump(); pump(); return Promise.allSettled(f.map((p) => p.done)); }
-export function dropFailed() { const ns = new Set(be.failed.splice(0).map((p) => p.n)); ns.forEach((n) => { const c = cols.get(n); if (!c) return; c.m = new Map(c.raw); for (const p of pend.values()) if (p.be === be && p.n === n && !p.big) { const v = seen(p, c.raw.get(p.id)); if (v) c.m.set(p.id, v); else c.m.delete(p.id); } c.arr = null; }); bump(); }
+export function dropFailed() { const ns = new Set(be.failed.splice(0).map((p) => { if (p.big) docs.delete(`${p.n}/${p.id}`); return p.n; })); ns.forEach((n) => { const c = cols.get(n); if (!c) return; c.m = new Map(c.raw); for (const p of pend.values()) if (p.be === be && p.n === n && !p.big) { const v = seen(p, c.raw.get(p.id)); if (v) c.m.set(p.id, v); else c.m.delete(p.id); } c.arr = null; }); bump(); }
 if (globalThis.document) { const again = () => be?.failed.length && document.visibilityState !== "hidden" && retryFailed(true); addEventListener("online", again); document.addEventListener("visibilitychange", again); setInterval(again, 20000); }
 
 // ---- Tài liệu lớn: chỉ đọc khi cần, có nhớ tạm. again: hỏi lại kho, bỏ bản nhớ tạm ----
+// Ghi hỏng thì nơi gọi tự xử lý. keep: giữ lại để ghi lại cùng các thay đổi khác, cho thứ không làm lại được.
 export function load(n, id, again) { const k = `${n}/${id}`, b = be; if (again || !docs.has(k)) { const r = tries(() => b.get(n, id)); docs.set(k, r); r.catch(() => docs.get(k) === r && docs.delete(k)); } return docs.get(k); }
-export async function store(n, id, how) { const k = `${n}/${id}`, b = be; if (typeof how !== "function") docs.set(k, Promise.resolve(how)); const v = await change(n, id, typeof how === "function" || how === null ? how : clone(how), { b, big: true }); if (b === be) docs.set(k, Promise.resolve(v)); bump(); return v; }
+export async function store(n, id, how, keep) { const k = `${n}/${id}`, b = be; if (typeof how !== "function") docs.set(k, Promise.resolve(how)); const v = await change(n, id, typeof how === "function" || how === null ? how : clone(how), { b, big: true, keep }); if (b === be) docs.set(k, Promise.resolve(v)); bump(); return v; }
 
 // ---- Xuất, nhập, xóa toàn bộ ----
-export const TABLES = ["profile", "settings", "semesters", "courses", "course_syllabi", "course_topics", "learning_progress", "timetables", "tasks", "study_plans", "study_sessions", "documents", "document_chunks", "notes", "flashcards", "exams", "questions", "exam_attempts", "notifications", "pomodoro_sessions", "transactions", "sleep", "journal", "activities", "projects", "lessons", "chats", "ai_memory", "ai_decisions", "gpa_history", "attendance", "curriculum", "group_results", "fitness", "body_metrics", "workouts"];
+export const TABLES = ["profile", "settings", "semesters", "courses", "course_syllabi", "course_topics", "learning_progress", "timetables", "tasks", "study_plans", "study_sessions", "documents", "document_chunks", "notes", "flashcards", "exams", "questions", "exam_attempts", "notifications", "pomodoro_sessions", "transactions", "sleep", "journal", "activities", "projects", "lessons", "chats", "ai_memory", "ai_decisions", "gpa_history", "attendance", "curriculum", "group_results", "fitness", "body_metrics", "workouts", "oral_sessions", "oral_answers"];
 export async function exportAll(onStep) { const out = {}; for (const n of TABLES) { onStep?.(n); out[n] = Object.fromEntries(await be.all(n)); } return { app: "ai-student-life-os", version: 1, at: new Date().toISOString(), data: out }; }
 // Kiểm tệp sao lưu trước khi hỏi và trước khi ghi: đúng app, đúng phiên bản, bỏ bảng lạ và dòng hỏng.
 export function readBackup(j) {

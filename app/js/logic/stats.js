@@ -40,9 +40,10 @@ export function weakTopics(chapters, prog, k = 6) {
 }
 
 // Cập nhật mức hiểu sau khi làm bài: trung bình động, bài mới nặng hơn.
+// Chủ đề chưa học mà sai hết thì vẫn là chưa học, để kế hoạch không bớt giờ học của nó.
 export function applyResult(p, ok, total, day) {
   const r = pct(ok, total), old = p?.m ?? null, m = old == null ? r : Math.round(old * 0.45 + r * 0.55);
-  return { ...(p || {}), m, ok: (p?.ok || 0) + ok, bad: (p?.bad || 0) + total - ok, n: (p?.n || 0) + 1, last: day, st: Math.max(p?.st || 0, 1) };
+  return { ...(p || {}), m, ok: (p?.ok || 0) + ok, bad: (p?.bad || 0) + total - ok, n: (p?.n || 0) + 1, last: day, st: Math.max(p?.st || 0, ok ? 1 : 0) };
 }
 
 // Chuỗi ngày học. Ngày kế hoạch cho nghỉ không làm đứt chuỗi, nhưng nghỉ quá 3 ngày liền thì tính lại.

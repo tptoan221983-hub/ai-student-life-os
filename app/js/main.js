@@ -14,6 +14,7 @@ import Plan from "./pages/plan.js";
 import Courses, { Course, Topic, Cards } from "./pages/courses.js";
 import Session from "./pages/session.js";
 import Practice, { Exam, Attempt } from "./pages/practice.js";
+import Oral from "./pages/oral.js";
 import Tasks from "./pages/tasks.js";
 import Grades from "./pages/grades.js";
 import Documents, { Doc } from "./pages/documents.js";
@@ -27,7 +28,7 @@ import Group from "./share.js";
 import Check from "./pages/check.js";
 import * as TM from "./timer.js";
 
-const PAGES = { home: Home, timetable: Timetable, exams: Exams, plan: Plan, session: Session, courses: Courses, course: Course, topic: Topic, cards: Cards, practice: Practice, exam: Exam, attempt: Attempt, tasks: Tasks, task: Tasks, grades: Grades, documents: Documents, doc: Doc, life: Life, fit: Fit, stats: Stats, notices: Notices, prefs: Prefs, sheet: Sheet, group: Group, check: Check };
+const PAGES = { home: Home, timetable: Timetable, exams: Exams, plan: Plan, session: Session, courses: Courses, course: Course, topic: Topic, cards: Cards, practice: Practice, exam: Exam, attempt: Attempt, oral: Oral, tasks: Tasks, task: Tasks, grades: Grades, documents: Documents, doc: Doc, life: Life, fit: Fit, stats: Stats, notices: Notices, prefs: Prefs, sheet: Sheet, group: Group, check: Check };
 
 function Running({ r }) { const [, f] = useState(0); useEffect(() => TM.onTimer(() => f((v) => v + 1)), []); const t = TM.T; if (!t.on || (r.name === "session" && r.args[0] === t.ctx?.sessionId)) return null; const l = TM.leftMs(); return html`<div style="position:fixed;right:20px;bottom:88px;z-index:25" class="card row"><${Icon} n="timer" /><a class="link num b" href=${t.ctx?.sessionId ? `#session-${t.ctx.sessionId}` : "#plan"}>${t.phase === "rest" ? "Nghỉ" : "Đang học"} ${String(Math.floor(l / 60000)).padStart(2, "0")}:${String(Math.floor(l / 1000) % 60).padStart(2, "0")}</a><${Btn} sm onClick=${TM.pause}>Dừng<//></div>`; }
 

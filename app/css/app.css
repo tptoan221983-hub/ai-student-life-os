@@ -295,3 +295,19 @@ details[open]>summary .q1{display:none}.q1{overflow-x:auto;overflow-y:hidden}
 .read2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}.read2>div{padding:10px 13px;border-radius:10px;background:var(--sunk)}.read2 dt{font-size:13.5px;color:var(--ink3)}.read2 dd{margin:2px 0 0;font-weight:600;font-size:17px;line-height:1.35}.read2 dd .chip{margin-left:6px;vertical-align:2px}.read2 dd.n{font-size:13px;font-weight:400;color:var(--ink2);line-height:1.5}
 @media(max-width:1100px){.play{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:620px){.pick1.c3{grid-template-columns:minmax(0,1fr)}.tick{font-size:56px}.exg{grid-template-columns:repeat(2,minmax(0,1fr))}.exr{grid-template-columns:66px minmax(0,1fr) auto;gap:10px}}
+
+/* Vấn đáp */
+.ora{display:flex;flex-direction:column;max-width:880px;height:calc(100dvh - 130px);min-height:440px;padding:0}
+.ora>header{flex:none;margin:0;padding:8px 14px 8px 18px;border-bottom:1px solid var(--line)}.ora .slot{flex:none;width:0;height:40px}
+.ora .log{flex:1;min-height:0;overflow-y:auto;display:grid;gap:12px;align-content:start;padding:16px 18px}.ora .log:focus-visible{outline-offset:-3px}
+.ora>footer{flex:none;display:grid;gap:10px;padding:14px 18px 16px;border-top:1px solid var(--line)}
+.oq{display:grid;gap:3px;margin-top:6px}.oq p,.oqt{font-size:18px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}.msg{overflow-wrap:anywhere}.ofix{justify-self:end;margin-top:-6px;text-decoration:underline}
+.oa{padding:9px 13px 10px;border-radius:10px;background:var(--sunk);overflow-wrap:anywhere}
+.dots{display:flex;gap:7px;align-items:center;padding:3px 0 3px 5px}.dots i{flex:none;width:11px;height:11px;border-radius:50%;background:var(--line2)}.dots i.ok{background:var(--ok)}.dots i.near{background:var(--lemon-l)}.dots i.no{background:var(--bad)}.dots i.skip{background:none;border:2px solid var(--line2)}.dots i.cur{outline:2px solid var(--pri);outline-offset:2px}
+.omic{position:relative;justify-self:center;display:grid;place-items:center;width:76px;height:76px;border:0;border-radius:50%;background:var(--pri);color:var(--pri-ink)}.omic:hover{background:var(--pri-h)}.omic:disabled{opacity:.6}.omic .ic{width:32px;height:32px}
+.omic.on{background:var(--bad);color:var(--surface)}.omic.on::after{content:"";position:absolute;inset:0;border:2px solid var(--bad);border-radius:50%;animation:omic 1.5s ease-out infinite}@keyframes omic{to{transform:scale(1.5);opacity:0}}
+.onote{text-align:center}.eq{display:inline-flex;gap:2px;align-items:center;height:14px;margin-right:7px;vertical-align:-2px}.eq b{width:3px;height:14px;border-radius:2px;background:var(--pri);animation:eq .9s ease-in-out infinite alternate}.eq b:nth-child(2){animation-delay:-.5s}.eq b:nth-child(3){animation-delay:-.25s}@keyframes eq{from{transform:scaleY(.3)}}.ocmd{justify-content:center}.rate.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.ovc{display:grid;grid-template-columns:20px minmax(0,1fr);gap:12px;align-items:start}.ovc>.ic{margin-top:2px;color:var(--ink3)}
+@media(max-width:860px){.ora{height:calc(100dvh - 160px - env(safe-area-inset-bottom,0px))}.ora .log{padding:12px 14px}.ora>header{padding:6px 8px 6px 14px}.ora>footer{padding:10px 12px 12px;gap:8px}.omic{width:66px;height:66px}.oq p,.oqt{font-size:17px}}
+@media(max-width:520px){.ora>header{flex-wrap:wrap}.ora>header>b{flex:1}.ora .dots{order:9;flex-basis:100%;padding:0 0 5px 3px}.ocmd .ic{display:none}.ocmd{flex-wrap:nowrap;gap:6px}.ocmd .btn{flex:1 1 auto;min-height:40px;padding:0 5px}}
+@media(max-height:620px){.ora{height:auto}.ora .log{max-height:none}}

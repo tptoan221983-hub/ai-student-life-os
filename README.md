@@ -1,6 +1,6 @@
 # AI Student Life OS
 
-App quản lý việc học cho sinh viên: đọc đề cương và giáo trình, xếp thành buổi học theo giờ rảnh, chỉ rõ học trang nào, làm bài nào, và dời lịch khi bận. App cũng xếp lịch tập thể dục theo số đo và giờ rảnh.
+App quản lý việc học cho sinh viên: đọc đề cương và giáo trình, xếp thành buổi học theo giờ rảnh, chỉ rõ học trang nào, làm bài nào, và dời lịch khi bận. App đọc câu hỏi thành tiếng để sinh viên trả lời miệng rồi chấm, và xếp lịch tập thể dục theo số đo và giờ rảnh.
 
 Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 
@@ -13,7 +13,8 @@ Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 | Tệp gốc | Trong trình duyệt | Kho tệp của trang |
 | AI | Cần khóa Claude API riêng, trả tiền theo lượng dùng | Dùng hạn mức của gói Claude |
 | Google Calendar, Drive, Gmail | Không có. Xuất lịch bằng tệp `.ics` | Có |
-| Nghe bài giảng, nói thay gõ | Không có | Có, tùy trình duyệt |
+| AI đọc thành tiếng | Bằng giọng có sẵn trong máy | Giọng của Claude, hoặc giọng có sẵn trong máy |
+| Nói thay gõ | Chrome, Edge, Safari. Trình duyệt gửi lời nói tới máy chủ của hãng để đổi ra chữ | Chrome, Edge, app Claude trên máy tính |
 | Nhắc bên ngoài app | Thông báo của trình duyệt, khi trang còn mở | Thông báo qua app Claude trên máy tính, hoặc gửi lịch sang Google Calendar |
 | Mất mạng | Vẫn mở được | Không |
 
@@ -64,6 +65,19 @@ Mục **Cải thiện** trong trang Điểm và GPA trả lời có nên học c
 - Phần học trước khi dùng app chỉ có GPA chung thì app nói rõ là chưa xét được.
 - Quy định của Bách khoa ghi kèm nguồn. Trường khác thì app nhắc xem quy chế của trường.
 
+## Vấn đáp
+
+Mục **Vấn đáp** đọc câu hỏi thành tiếng. Sinh viên bấm micro trả lời bằng miệng, hoặc gõ, rồi AI chấm từng câu.
+
+- **Hỏi về:** một môn (phần đã học, cả môn, một chương hay một chủ đề), thẻ nhớ, hoặc chủ đề tự ghi. Hỏi bằng tiếng Việt hoặc tiếng Anh, 3, 5 hoặc 10 câu, ba mức khó.
+- **Hỏi thêm:** thiếu ý thì AI hỏi thêm một lần. Vẫn thiếu thì cho xem đáp án.
+- **Lệnh nói:** "đọc lại", "gợi ý", "bỏ qua", "không biết", "dừng". Máy nghe nhầm thì bấm **Nghe nhầm? Sửa lại**.
+- **Luyện nói tiếng Anh:** nhận xét bằng tiếng Việt, kèm câu tiếng Anh đã sửa cho đúng.
+- **Kết quả:** mỗi câu ghi ý đã nói, ý còn thiếu, đáp án và trang tài liệu. Câu AI tự soạn được ghi rõ. Từ đó tạo thẻ nhớ, xếp buổi ôn hoặc hỏi lại các câu chưa đúng. App cập nhật mức hiểu của chủ đề và lịch ôn của thẻ nhớ đến hạn.
+- **Không có AI** thì hỏi bằng thẻ nhớ, nghe đáp án rồi tự chấm.
+- **Không có giọng đọc hoặc micro** thì câu hỏi hiện bằng chữ và sinh viên gõ câu trả lời. Trên điện thoại, nút micro của bàn phím dùng được ở mọi trình duyệt.
+- App chỉ lưu chữ, không lưu âm thanh.
+
 ## Lịch tập thể dục
 
 Mục **Thể dục** nhận số đo và điều kiện tập, rồi xếp bài cho từng ngày. Phần này tính bằng quy tắc cố định, không dùng AI.
@@ -102,7 +116,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | Thư mục | Nội dung |
 | --- | --- |
 | `app/` | Toàn bộ trang web. Module ES viết tay, không có bước dựng |
-| `app/js/logic/` | Phần tính toán: xếp lịch, đọc ngày giờ gõ kiểu Việt Nam, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI, xếp bài thể dục (`fit.js`), 80 bài tập (`moves.js`), dáng người của từng bài (`pose.js`), diễn biến buổi tập (`play.js`). Không phụ thuộc trình duyệt hay AI |
+| `app/js/logic/` | Phần tính toán: xếp lịch, đọc ngày giờ gõ kiểu Việt Nam, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI, xếp bài thể dục (`fit.js`), 80 bài tập (`moves.js`), dáng người của từng bài (`pose.js`), diễn biến buổi tập (`play.js`), diễn biến buổi vấn đáp (`oral.js`). Không phụ thuộc trình duyệt hay AI |
 | `app/js/store.js` | Lớp kho duy nhất, mọi trang và agent đều đọc ghi qua đây. Mỗi lần sửa một phần thì đọc bản mới nhất trong kho rồi mới ghi, nên hai thiết bị không đè thay đổi của nhau |
 | `app/js/device.js` | Kho trên thiết bị (IndexedDB) cho bản chạy ngoài Claude |
 | `app/js/key.js` | Gọi Claude API bằng khóa của người dùng |
@@ -111,14 +125,15 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | `app/js/chat.js` | Lưu và cuộn các cuộc trò chuyện với Tutor và trợ lý |
 | `app/js/connect.js` | Đọc Google Drive và Gmail qua kết nối của tài khoản Claude |
 | `app/js/pages/check.js`, `app/check/` | Trang tự kiểm tra (Tùy chỉnh, Tự kiểm tra) và tài liệu ví dụ của nó |
-| `app/js/voice.js` | Nghe bài giảng và nói thay gõ |
+| `app/js/voice.js`, `app/js/sound.js` | Đọc thành tiếng và nói thay gõ: chọn giọng của Claude hay của máy, nhận giọng nói của trình duyệt |
+| `app/js/oral.js` | Buổi vấn đáp đang chạy: đọc câu hỏi, nghe trả lời, chấm, nhớ buổi dở, lưu kết quả |
 | `app/js/workout.js`, `app/js/figure.js` | Màn tập theo hướng dẫn: đồng hồ, tiếng báo, giữ sáng màn hình, nhớ buổi dở. Hình cử động của từng bài |
 | `app/js/fitform.js`, `app/js/fitex.js` | Hộp thoại nhập thông số, số đo, ghi buổi tập, chi tiết bài, đổi bài |
 | `app/js/share.js` | Học nhóm: xuất đề, bộ thẻ thành tệp HTML, nhận kết quả |
 | `app/js/pages/` | Các trang giao diện |
 | `app/vendor/` | Thư viện ngoài và giấy phép (`LICENSES.txt`) |
 | `app/vendor/wasm/` | Bộ giải mã ảnh JBIG2 và JPEG 2000 cho PDF quét |
-| `sql/schema.sql` | 63 bảng PostgreSQL, Row Level Security, vai trò cho API và agent |
+| `sql/schema.sql` | 65 bảng PostgreSQL, Row Level Security, vai trò cho API và agent |
 | `test/` | Kiểm thử đơn vị, kiểm thử trên trình duyệt và tài liệu mẫu |
 
 ## Chạy thử trên máy
@@ -137,7 +152,7 @@ Sau mỗi lần sửa trong `app/`, chạy `npm run sw` rồi mới đẩy lên.
 
 ```bash
 npm install
-npm test          # tính toán, xếp lịch học, xếp bài thể dục, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
+npm test          # tính toán, xếp lịch học, xếp bài thể dục, vấn đáp, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
 npm run test:sql  # schema.sql trên PostgreSQL nhúng
 ```
 
@@ -145,7 +160,7 @@ Kiểm thử trên trình duyệt cần Python và Chromium. Câu trả lời c�
 
 ```bash
 pip install playwright && playwright install chromium
-python3 test/own.py     # bản chạy ngoài Claude: lưu, mất mạng, thông báo, khóa API, sao lưu
+python3 test/own.py     # bản chạy ngoài Claude: lưu, mất mạng, thông báo, khóa API, giọng đọc và micro của trình duyệt, sao lưu
 python3 test/e2e.py     # luồng chính trong Claude, tạo tệp sao lưu dùng cho bước sau
 python3 test/e2e2.py    # phần còn lại của bản đầu
 python3 test/e2e3.py    # 11 chức năng mở rộng; thêm tên phần để chạy riêng, ví dụ: e2e3.py ics gmail
@@ -157,6 +172,7 @@ python3 test/e2e8.py    # bảng điểm gõ thẳng vào ô: số liệu mẫu,
 python3 test/e2e9.py    # có nên học cải thiện: nhận xét, chọn môn, đổi mức điểm, mục tiêu, môn đang học lại
 python3 test/e2e10.py   # gõ ngày giờ kiểu Việt Nam, bảng chọn, lịch thi giữa kỳ trong form môn học, tốc độ mở app
 python3 test/e2e11.py   # thể dục: nhập thông số, sàng lọc, tập theo hướng dẫn, dời buổi, số đo, kho bài, dữ liệu hỏng, điện thoại
+python3 test/e2e12.py   # vấn đáp: giọng đọc, micro, chấm, hỏi thêm, AI lỗi, lưu hỏng, tiếng Anh, điện thoại
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

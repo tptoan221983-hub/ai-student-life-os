@@ -197,7 +197,7 @@ test("Thông báo: đúng mốc, khóa ổn định, tắt được", () => {
   cfg.on.deadline = false; assert.ok(!dueNotis(x, cfg, "2026-12-22", 755).some((n) => n.type === "deadline"));
 });
 test("Thống kê", () => {
-  const p = T.applyResult({ st: 2, m: 80 }, 1, 5, "2026-12-22"); assert.equal(p.m, 47); assert.equal(p.bad, 4); assert.equal(p.st, 2);
+  const p = T.applyResult({ st: 2, m: 80 }, 1, 5, "2026-12-22"); assert.equal(p.m, 47); assert.equal(p.bad, 4); assert.equal(p.st, 2); assert.deepEqual([T.applyResult({}, 0, 3, "2026-12-22").st, T.applyResult({}, 1, 3, "2026-12-22").st, T.applyResult({ st: 1 }, 0, 3, "2026-12-22").st], [0, 1, 1]);
   assert.equal(T.planRate([{ date: "2026-12-20", status: "done" }, { date: "2026-12-21", status: "planned" }, { date: "2026-12-23", status: "planned" }], "2026-12-22").pct, 50);
 });
 test("Kịch bản ôn tập đưa phần yếu lên trước; buổi ôn thêm có tên riêng", () => {

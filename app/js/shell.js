@@ -4,7 +4,7 @@ import { S, retryFailed, dropFailed, exitDemo, stuck, cutOff, reconnect, reach, 
 import { notis, openTasks, profile } from "./data.js";
 import { today } from "./util.js";
 
-export const NAV = [["home", "layout-dashboard", "Hôm nay"], ["timetable", "calendar-days", "Thời khóa biểu"], ["plan", "route", "Kế hoạch học"], ["courses", "book-open", "Môn học"], ["practice", "clipboard-pen-line", "Luyện đề"], ["tasks", "list-checks", "Việc và deadline"], ["grades", "graduation-cap", "Điểm và GPA"], ["documents", "folder", "Tài liệu"], ["life", "compass", "Đời sống"], ["fit", "dumbbell", "Thể dục"], ["stats", "chart-no-axes-column", "Thống kê"]];
+export const NAV = [["home", "layout-dashboard", "Hôm nay"], ["timetable", "calendar-days", "Thời khóa biểu"], ["plan", "route", "Kế hoạch học"], ["courses", "book-open", "Môn học"], ["practice", "clipboard-pen-line", "Luyện đề"], ["oral", "mic", "Vấn đáp"], ["tasks", "list-checks", "Việc và deadline"], ["grades", "graduation-cap", "Điểm và GPA"], ["documents", "folder", "Tài liệu"], ["life", "compass", "Đời sống"], ["fit", "dumbbell", "Thể dục"], ["stats", "chart-no-axes-column", "Thống kê"]];
 const GROUP = { course: "courses", topic: "courses", cards: "courses", sheet: "courses", session: "plan", exam: "practice", attempt: "practice", group: "practice", task: "tasks", doc: "documents", exams: "timetable", check: "prefs" };
 export const route = () => { const [name, ...args] = (location.hash.slice(1) || "home").split("-"); return { name, args }; };
 export const useRoute = () => { const [r, set] = useState(route()); useEffect(() => { const f = () => { set(route()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []); return r; };
@@ -27,7 +27,7 @@ function Sync() {
   return html`<span class="sync" title=${S.mode === "real" ? "Lưu trong kho riêng của tài khoản Claude" : S.mode === "own" ? "Lưu trong trình duyệt này, không đồng bộ sang máy khác" : "Lưu tạm trong trình duyệt này"}><${Icon} n=${cutOff() ? "cloud-off" : S.saving ? "refresh-cw" : "cloud"} c="s" /><span>${S.saving ? "Đang lưu" : cutOff() ? "Đang nối lại" : S.mode === "local" ? "Lưu tạm" : "Đã lưu"}</span></span>`;
 }
 // Nhắc một lần ở bản chạy ngoài Claude: dữ liệu nằm ở đâu và làm gì để không mất.
-const SEEN = "slos:note"; export const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const SEEN = "slos:note"; export const WIN = /Windows/.test(navigator.userAgent); export const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 function Device() {
   const [off, setOff] = useState(() => { try { return !!localStorage.getItem(SEEN); } catch { return true; } }), home = navigator.standalone || matchMedia("(display-mode: standalone)").matches; if (off) return null;
   const hide = () => { try { localStorage.setItem(SEEN, "1"); } catch { /* trình duyệt chặn */ } setOff(true); };
