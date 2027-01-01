@@ -7,6 +7,7 @@ export const KINDS = {
   study: { label: "Tự học", tone: "mint" },
   work: { label: "Làm thêm", tone: "lemon" },
   personal: { label: "Cá nhân", tone: "lilac" },
+  fit: { label: "Thể dục", tone: "peach" },
   busy: { label: "Bận cố định", tone: "gray" },
   busyflex: { label: "Bận linh hoạt", tone: "gray" },
 };

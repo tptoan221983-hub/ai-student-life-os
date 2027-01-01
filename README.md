@@ -1,6 +1,6 @@
 # AI Student Life OS
 
-App quản lý việc học cho sinh viên: đọc đề cương và giáo trình, xếp thành buổi học theo giờ rảnh, chỉ rõ học trang nào, làm bài nào, và dời lịch khi bận.
+App quản lý việc học cho sinh viên: đọc đề cương và giáo trình, xếp thành buổi học theo giờ rảnh, chỉ rõ học trang nào, làm bài nào, và dời lịch khi bận. App cũng xếp lịch tập thể dục theo số đo và giờ rảnh.
 
 Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 
@@ -17,7 +17,7 @@ Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 | Nhắc bên ngoài app | Thông báo của trình duyệt, khi trang còn mở | Thông báo qua app Claude trên máy tính, hoặc gửi lịch sang Google Calendar |
 | Mất mạng | Vẫn mở được | Không |
 
-Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline, chi tiêu, thống kê chạy giống nhau ở cả hai nơi và không cần AI.
+Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline, lịch tập thể dục, chi tiêu, thống kê chạy giống nhau ở cả hai nơi và không cần AI.
 
 ## Nhập ngày giờ và lịch thi
 
@@ -64,6 +64,27 @@ Mục **Cải thiện** trong trang Điểm và GPA trả lời có nên học c
 - Phần học trước khi dùng app chỉ có GPA chung thì app nói rõ là chưa xét được.
 - Quy định của Bách khoa ghi kèm nguồn. Trường khác thì app nhắc xem quy chế của trường.
 
+## Lịch tập thể dục
+
+Mục **Thể dục** nhận số đo và điều kiện tập, rồi xếp bài cho từng ngày. Phần này tính bằng quy tắc cố định, không dùng AI.
+
+- **Cần nhập:** giới tính khi sinh, năm sinh, chiều cao, cân nặng, và vòng bụng nếu có. Sau đó là mục tiêu (giảm mỡ, tăng cơ, khỏe và dẻo dai), trình độ, ngày và giờ tập, số phút mỗi buổi (20 đến 120), dụng cụ, kiểu tim mạch, tình trạng sức khỏe và khớp đang đau.
+- **App trả về:** mỗi buổi có khởi động, bài sức mạnh, bài bụng, tim mạch và giãn cơ, kèm số hiệp, số lần, mức tạ và giờ nghỉ. Kho có 80 bài. Mỗi bài có hình cử động, cách làm và lỗi hay gặp.
+- **Tập theo hướng dẫn:** app đếm hiệp, đếm giờ giữ và giờ nghỉ, ghi số lần làm được. Khóa màn hình thì đồng hồ vẫn đúng nhưng không có tiếng báo.
+- **Tăng giảm theo kết quả:** buổi sau thêm số lần, số giây, mức tạ hoặc đổi sang bài khó hơn. Hai buổi liền quá sức thì app giảm bớt. Nghỉ từ 14 ngày trở lên thì buổi quay lại nhẹ hơn.
+- **Nối với lịch học:** buổi tập hiện ở Thời khóa biểu, Hôm nay, lời nhắc, tệp `.ics` và Google Calendar. Kế hoạch học tránh giờ tập. Trùng giờ thì app đề nghị dời và chờ sinh viên bấm.
+- **Số đo cơ thể** không được gửi cho AI. Trợ lý chỉ biết giờ tập, tên bài và số buổi đã tập.
+
+Giới hạn an toàn:
+
+- Có đau ngực, từng ngất hoặc bác sĩ từng dặn hạn chế vận động thì app không xếp bài. Có bệnh tim, huyết áp, bệnh mạn tính, đau xương khớp nặng lên khi vận động, đang mang thai hoặc mới sinh thì app chỉ xếp đi bộ nhẹ và giãn cơ, tối đa 30 phút. Sinh viên ghi nhận bác sĩ đã đồng ý thì app xếp đủ bài.
+- Không có bài bật nhảy hay chạy khi BMI từ 27,5, trong bốn tuần đầu của người mới tập, khi đau gối, cổ chân hoặc lưng, và từ 50 tuổi.
+- Thiếu cân mà chọn giảm mỡ thì app chuyển sang hướng khỏe và dẻo dai, và nói rõ. Dưới 18 tuổi thì app không xếp loại BMI theo bảng của người lớn.
+- Bài bụng làm cơ bụng chắc, không làm mất mỡ riêng ở bụng. App không tính calo và không đưa thực đơn.
+- Đây là hướng dẫn chung cho người khỏe mạnh, không thay lời khuyên của bác sĩ.
+
+Căn cứ: [WHO 2020](https://www.ncbi.nlm.nih.gov/books/NBK566048/), [ACSM 2026 về tập sức mạnh](https://acsm.org/resistance-training-guidelines-update-2026/), [ACSM về giảm cân](https://acsm.org/wp-content/uploads/EIM_Obesity_Flyer_English.pdf), [tổng hợp 13 nghiên cứu về giảm mỡ từng vùng](https://doi.org/10.5114/HM.2022.110373), [CDC về mức vận động](https://www.cdc.gov/physical-activity-basics/measuring/), [CDC về cân nặng](https://www.cdc.gov/healthy-weight-growth/physical-activity/index.html), [Bộ Y tế, Quyết định 2892/QĐ-BYT](https://hoatieu.vn/phap-luat/quyet-dinh-2892-qd-byt-2022-tai-lieu-chuyen-mon-huong-dan-chan-doan-dieu-tri-benh-beo-phi-217088), [NICE NG246](https://www.nice.org.uk/guidance/ng246/chapter/Identifying-and-assessing-overweight-obesity-and-central-adiposity).
+
 ## Giữ dữ liệu an toàn
 
 Ở bản GitHub Pages, xóa dữ liệu duyệt web là mất hết. Vào **Tùy chỉnh**, bấm **Xuất toàn bộ** để giữ một bản, và giữ lại các tệp PDF gốc vì bản sao lưu không gồm tệp gốc.
@@ -81,7 +102,7 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | Thư mục | Nội dung |
 | --- | --- |
 | `app/` | Toàn bộ trang web. Module ES viết tay, không có bước dựng |
-| `app/js/logic/` | Phần tính toán: xếp lịch, đọc ngày giờ gõ kiểu Việt Nam, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI. Không phụ thuộc trình duyệt hay AI |
+| `app/js/logic/` | Phần tính toán: xếp lịch, đọc ngày giờ gõ kiểu Việt Nam, so kế hoạch với tình trạng thật, GPA, ôn ngắt quãng, nhắc hẹn, tìm kiếm, đọc bảng điểm và tệp .ics, chuyên cần, học cải thiện, lộ trình tốt nghiệp, Anki, lọc thư, chấm bài nhóm, dọn câu trả lời của AI, xếp bài thể dục (`fit.js`), 80 bài tập (`moves.js`), dáng người của từng bài (`pose.js`), diễn biến buổi tập (`play.js`). Không phụ thuộc trình duyệt hay AI |
 | `app/js/store.js` | Lớp kho duy nhất, mọi trang và agent đều đọc ghi qua đây. Mỗi lần sửa một phần thì đọc bản mới nhất trong kho rồi mới ghi, nên hai thiết bị không đè thay đổi của nhau |
 | `app/js/device.js` | Kho trên thiết bị (IndexedDB) cho bản chạy ngoài Claude |
 | `app/js/key.js` | Gọi Claude API bằng khóa của người dùng |
@@ -91,11 +112,13 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | `app/js/connect.js` | Đọc Google Drive và Gmail qua kết nối của tài khoản Claude |
 | `app/js/pages/check.js`, `app/check/` | Trang tự kiểm tra (Tùy chỉnh, Tự kiểm tra) và tài liệu ví dụ của nó |
 | `app/js/voice.js` | Nghe bài giảng và nói thay gõ |
+| `app/js/workout.js`, `app/js/figure.js` | Màn tập theo hướng dẫn: đồng hồ, tiếng báo, giữ sáng màn hình, nhớ buổi dở. Hình cử động của từng bài |
+| `app/js/fitform.js`, `app/js/fitex.js` | Hộp thoại nhập thông số, số đo, ghi buổi tập, chi tiết bài, đổi bài |
 | `app/js/share.js` | Học nhóm: xuất đề, bộ thẻ thành tệp HTML, nhận kết quả |
 | `app/js/pages/` | Các trang giao diện |
 | `app/vendor/` | Thư viện ngoài và giấy phép (`LICENSES.txt`) |
 | `app/vendor/wasm/` | Bộ giải mã ảnh JBIG2 và JPEG 2000 cho PDF quét |
-| `sql/schema.sql` | 58 bảng PostgreSQL, Row Level Security, vai trò cho API và agent |
+| `sql/schema.sql` | 63 bảng PostgreSQL, Row Level Security, vai trò cho API và agent |
 | `test/` | Kiểm thử đơn vị, kiểm thử trên trình duyệt và tài liệu mẫu |
 
 ## Chạy thử trên máy
@@ -114,7 +137,7 @@ Sau mỗi lần sửa trong `app/`, chạy `npm run sw` rồi mới đẩy lên.
 
 ```bash
 npm install
-npm test          # tính toán, xếp lịch, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
+npm test          # tính toán, xếp lịch học, xếp bài thể dục, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
 npm run test:sql  # schema.sql trên PostgreSQL nhúng
 ```
 
@@ -133,6 +156,7 @@ python3 test/e2e7.py    # ngày thi, thi giữa kỳ, rút môn, đổi học k�
 python3 test/e2e8.py    # bảng điểm gõ thẳng vào ô: số liệu mẫu, dán khối, hoàn tác, thêm kỳ, điện thoại, nhập tệp Excel
 python3 test/e2e9.py    # có nên học cải thiện: nhận xét, chọn môn, đổi mức điểm, mục tiêu, môn đang học lại
 python3 test/e2e10.py   # gõ ngày giờ kiểu Việt Nam, bảng chọn, lịch thi giữa kỳ trong form môn học, tốc độ mở app
+python3 test/e2e11.py   # thể dục: nhập thông số, sàng lọc, tập theo hướng dẫn, dời buổi, số đo, kho bài, dữ liệu hỏng, điện thoại
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

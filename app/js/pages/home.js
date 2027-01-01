@@ -1,7 +1,7 @@
 import { html, Card, Btn, Icon, Chip, Empty, useState, useEffect, openModal, cx, Columns, go, Loading, IB } from "../ui.js";
 import { ready } from "../store.js";
 import { Page, hello, askAI } from "../shell.js";
-import { CORE, titleOf, scriptOf, course, courses, tone, agenda, clock, openTasks, week, gpaNow, semester, semesters, saveProfile, settings, saveSettings, notis, readNoti, chapters, events, list, dueCards, active, missed, spare } from "../data.js";
+import { CORE, titleOf, scriptOf, course, courses, tone, agenda, clock, fitLog, openTasks, week, gpaNow, semester, semesters, saveProfile, settings, saveSettings, notis, readNoti, chapters, events, list, dueCards, active, missed, spare } from "../data.js";
 import { today, nowMin, hm, dayName, dur, sum, num, relDay, cut, diffDays, dm } from "../util.js";
 import { KINDS, roomText } from "../logic/schedule.js";
 import { Script, CourseChip, finishSession, TaskRow, TaskForm, CourseForm, SemesterForm, TermCheck, examSoon } from "../parts.js";
@@ -41,7 +41,7 @@ function Next() {
 function Today() {
   const t = today(), m = nowMin(), a = agenda(t, t).filter((x) => x.s?.status !== "waiting"), at = a.findIndex((x) => !x.ev?.noTime && x.end > m);
   const line = html`<li class="nowline" aria-hidden="true">${hm(m)}</li>`;
-  return html`<${Card} title="Lịch hôm nay" actions=${html`<a class="btn sm" href="#timetable">Cả tuần</a>`}>${a.length ? html`<ul class="day-l">${a.map((x, i) => html`${i === at && line}<li class=${cx(((x.end <= m && !x.ev?.noTime) || (x.s && (x.s.status === "done" || spare(x.s)))) && "off")}><time>${clock(x)}</time><span class="stack g4">${x.s ? html`<a class="link" href=${`#session-${x.s.id}`}>${x.title}</a>` : html`<span style="font-weight:500">${x.title}</span>`}<span class="sm mut">${[x.s && course(x.courseId)?.name, roomText(x.kind, x.ev?.room), x.ev?.teacher].filter(Boolean).join(", ")}</span></span>${x.s ? (x.s.status === "done" ? html`<${Chip} tone="mint">Đã xong<//>` : spare(x.s) ? html`<${Chip}>Không cần nữa<//>` : html`<${Chip} tone=${tone(course(x.courseId))}>Tự học<//>`) : html`<span class="row g4"><${Chip} tone=${KINDS[x.kind].tone}>${KINDS[x.kind].label}<//><${AttMenu} x=${x} /></span>`}</li>`)}${at < 0 && line}</ul>` : html`<p class="ink2">Hôm nay chưa có lịch nào.</p>`}<//>`;
+  return html`<${Card} title="Lịch hôm nay" actions=${html`<a class="btn sm" href="#timetable">Cả tuần</a>`}>${a.length ? html`<ul class="day-l">${a.map((x, i) => html`${i === at && line}<li class=${cx(((x.end <= m && !x.ev?.noTime) || (x.s && (x.s.status === "done" || spare(x.s))) || (x.ev?.fit && fitLog(x.ev.fit))) && "off")}><time>${clock(x)}</time><span class="stack g4">${x.s ? html`<a class="link" href=${`#session-${x.s.id}`}>${x.title}</a>` : x.ev?.fit ? html`<a class="link" href=${`#fit-day-${x.ev.fit}`}>${x.title}</a>` : html`<span style="font-weight:500">${x.title}</span>`}<span class="sm mut">${[x.s && course(x.courseId)?.name, roomText(x.kind, x.ev?.room), x.ev?.teacher].filter(Boolean).join(", ")}</span></span>${x.s ? (x.s.status === "done" ? html`<${Chip} tone="mint">Đã xong<//>` : spare(x.s) ? html`<${Chip}>Không cần nữa<//>` : html`<${Chip} tone=${tone(course(x.courseId))}>Tự học<//>`) : x.ev?.fit && fitLog(x.ev.fit) ? html`<${Chip} tone="mint">Đã tập<//>` : html`<span class="row g4"><${Chip} tone=${KINDS[x.kind].tone}>${KINDS[x.kind].label}<//><${AttMenu} x=${x} /></span>`}</li>`)}${at < 0 && line}</ul>` : html`<p class="ink2">Hôm nay chưa có lịch nào.</p>`}<//>`;
 }
 
 function Left() {

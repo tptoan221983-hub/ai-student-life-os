@@ -44,7 +44,7 @@ export const Check = ({ checked, onChange, children, ...p }) => html`<label clas
 // Ô có sẵn của trình duyệt theo ngôn ngữ trình duyệt: tháng trước ngày, giờ AM/PM. Gõ kiểu Việt Nam thì lưu sai hoặc mất mà không báo.
 // Máy tính: ô chữ đọc được nhiều cách gõ, kèm bảng chọn. Điện thoại: bảng chọn của máy, chữ hiện theo kiểu Việt Nam.
 // value và onInput vẫn là 'YYYY-MM-DD' hoặc 'HH:MM'. must: không được để trống. late: cho phép 24:00.
-const TOUCH = !!globalThis.matchMedia?.("(hover:none) and (pointer:coarse)").matches;
+export const TOUCH = !!globalThis.matchMedia?.("(hover:none) and (pointer:coarse)").matches;
 export const badWhen = (root) => { const x = [...(root?.querySelectorAll("input[data-when]") || [])].find((i) => i.validity.customError && !i.disabled); if (x) { x.dispatchEvent(new Event("change")); x.focus(); } return !!x; };
 export function When({ type = "date", value: v0, onInput, onBad, min, max, must, late, sm, style, disabled, ...p }) {
   const day = type === "date", value = v0 || "", r = useRef(), sent = useRef(value), first = useRef(value), [txt, setTxt] = useState(null), [told, setTold] = useState(false), [tip, setTip] = useState(false), [open, setOpen] = useState(false);
@@ -101,6 +101,8 @@ export function toast(text, { action, run, err, ms, soft } = {}) { const t = { i
 // Lỗi của nền tảng là mã tiếng Anh: đổi thành câu người dùng hiểu và làm theo được.
 const SAY = { unavailable: "mất kết nối, thử lại khi có mạng", resource_exhausted: "đang lưu quá nhanh, đợi vài giây rồi thử lại", rate_limited: "đang lưu quá nhanh, đợi vài giây rồi thử lại", quota_exceeded: "kho dữ liệu đã đầy, hãy xóa bớt tài liệu cũ", invalid_argument: "mục này quá lớn hoặc sai định dạng nên kho không nhận", permission_denied: "tài khoản này không có quyền lưu vào trang", revoked: "quyền lưu vào trang đã bị thu lại", too_large: "tệp quá lớn", unsupported_type: "kho không nhận loại tệp này" };
 export const say = (e, other = "có lỗi, thử lại") => SAY[e?.code] || e?.message || other;
+// Gỡ các lời nhắc nổi đang hiện, giữ lại báo lỗi và câu có nút Hoàn tác.
+export const hush = () => { toasts = toasts.filter((t) => !t.soft); tell(); };
 export const fail = (e, what = "") => toast(`${what ? what + ": " : ""}${say(e)}`, { err: true });
 export function Toasts() { const [, f] = useState(0); tell = () => f((v) => v + 1); return html`<div class="toasts" role="status" aria-live="polite">${toasts.map((t) => html`<div key=${t.id} class=${cx("toast", t.err && "err")}><span>${t.text}</span>${t.action && html`<button onClick=${() => { t.run(); toasts = toasts.filter((x) => x !== t); tell(); }}>${t.action}</button>`}</div>`)}</div>`; }
 

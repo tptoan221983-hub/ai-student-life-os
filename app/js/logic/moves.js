@@ -1,0 +1,256 @@
+// Kho bài tập: tên, cách làm, lỗi hay gặp, nhóm cơ, dụng cụ, khớp chịu lực, mức khởi điểm và hai tư thế để vẽ hình.
+// g: nhóm bài. mu: nhóm cơ, cơ chính đứng đầu. need: dụng cụ. j: khớp phải tránh khi đang đau. im: có bật nhảy hoặc chạy.
+// u "s": tính bằng giây. side: làm từng bên. tot: đếm gộp hai bên. tp: số giây cho một lần.
+// s: mức khởi điểm theo trình độ 1, 2, 3. r: khoảng số lần hoặc số giây, vượt mức trên thì đổi sang bài khó hơn.
+// kg: tạ gợi ý theo phần cân nặng, [nam, nữ] cho ba trình độ.
+
+export const GROUPS = { push: "Đẩy", pull: "Kéo", leg: "Đùi trước", hip: "Mông, đùi sau", arm: "Tay, bắp chân", core: "Bụng", cardio: "Tim mạch", warm: "Khởi động", cool: "Giãn cơ" };
+export const MUSCLES = { chest: "Ngực", back: "Lưng", delt: "Vai", arm: "Tay", quad: "Đùi trước", ham: "Đùi sau", glute: "Mông", calf: "Bắp chân", core: "Bụng" };
+export const GEAR = { chair: "Ghế hoặc bàn chắc", step: "Bậc thềm, cầu thang", band: "Dây kháng lực", db: "Tạ đơn", bar: "Xà đơn", gym: "Phòng gym" };
+export const JOINTS = { knee: "Gối", back: "Lưng dưới", shoulder: "Vai", wrist: "Cổ tay", ankle: "Cổ chân", neck: "Cổ" };
+
+// ---- Tư thế dùng lại ----
+const DOWN = { u: -96, l: -84 }, HANG = { u: -90, l: -90 }, BOX = { u: -72, l: 62 };
+const st = (o = {}) => ({ h: [70, 46.6], t: 90, a: DOWN, f: [72, 3], F: [67, 3], ...o });
+const SQ = { h: [52, 24], t: 55, f: [70, 3], F: [67, 3], n: 12 };
+const UP1 = { h: [71.5, 20.7], t: 19.5, a: [103, 2], f: [30, 6], q: -75 }, DN1 = { h: [73.9, 9.5], t: 4.5, a: [103, 2], f: [30, 6], q: -75 };
+const LIE = { h: [80, 7], t: 180, f: [102, 3] }, FLAT = { u: -8, l: 2 };
+const SPLIT_A = { h: [68, 42.5], t: 90, f: [88, 3], F: [48, 5], Q: -50 }, SPLIT_B = { h: [68, 24], t: 90, f: [88, 3], F: [48, 5], Q: -50 };
+const FOUR = { h: [66, 25], t: 10.8, a: [97.4, 1.5], f: [44, 4], q: 180 };
+const SEAT = { h: [60, 28], t: 90, f: [84, 3] };
+const HANGING = { h: [80, 39], t: 90, a: [80, 101], f: [70, 3.5], q: -30 }, TOPBAR = { h: [78, 60], t: 90, a: [80, 101], f: [66, 25], q: -40 };
+const HOLD = { u: 130, l: 230 };
+
+export const EX = {
+  // ---- Đẩy ----
+  push_wall: { n: "Chống đẩy vào tường", en: "wall push up", g: "push", mu: ["chest", "arm", "delt"], s: [12, 15, 15], r: [10, 20],
+    how: ["Đứng cách tường một sải tay, hai tay chống tường ngang vai.", "Giữ người thẳng từ đầu tới gót, gập khuỷu đưa ngực lại gần tường.", "Đẩy về tư thế đầu, thở ra khi đẩy."], err: "Võng lưng hoặc đẩy mông ra sau.",
+    A: { h: [76, 43.2], t: 66, a: [118, 74], f: [58, 3] }, B: { h: [84.7, 38], t: 52.7, a: [118, 74], f: [58, 3] }, P: { wall: 120 } },
+  push_inc: { n: "Chống đẩy tay kê cao", en: "incline push up", g: "push", mu: ["chest", "arm", "delt"], need: ["chair"], j: ["wrist"], s: [8, 12, 15], r: [6, 15],
+    how: ["Chống hai tay lên mép bàn, giường hoặc ghế chắc, rộng hơn vai một chút.", "Bước chân ra sau tới khi người thẳng, siết bụng và mông.", "Hạ ngực xuống sát mép rồi đẩy lên."], err: "Ghế bị trượt. Kê sát tường trước khi tập.",
+    A: { h: [85.3, 37.7], t: 50, a: [112, 34], f: [57, 4], q: -20 }, B: { h: [92.6, 29.9], t: 36, a: [112, 34], f: [57, 4], q: -35 }, P: { box: [106, 32, 32] } },
+  push_knee: { n: "Chống đẩy quỳ gối", en: "knee push up", g: "push", mu: ["chest", "arm", "delt"], j: ["wrist", "shoulder"], s: [6, 12, 15], r: [5, 15],
+    how: ["Quỳ gối trên thảm, hai tay chống rộng hơn vai.", "Từ đầu tới gối là một đường thẳng, không gập hông.", "Hạ ngực gần sàn rồi đẩy lên, khuỷu chếch khoảng 45 độ so với thân."], err: "Chỉ gập hông mà ngực không xuống.",
+    A: { h: [81, 14], t: 30, a: [110, 2], f: [42, 12], q: 150 }, B: { h: [83.7, 6.8], t: 10, a: [110, 2], f: [42, 12], q: 150 } },
+  push_up: { n: "Chống đẩy", en: "push up", g: "push", mu: ["chest", "arm", "delt", "core"], j: ["wrist", "shoulder"], s: [5, 8, 12], r: [5, 20],
+    how: ["Hai tay chống rộng hơn vai, mũi chân chạm sàn, người thẳng.", "Hạ ngực gần sàn, khuỷu chếch khoảng 45 độ so với thân.", "Đẩy lên và thở ra, giữ hông không võng."], err: "Hông võng xuống trước khi ngực xuống.", A: UP1, B: DN1 },
+  push_dec: { n: "Chống đẩy chân kê cao", en: "decline push up", g: "push", mu: ["chest", "delt", "arm", "core"], need: ["chair"], j: ["wrist", "shoulder"], s: [6, 8, 10], r: [5, 20],
+    how: ["Đặt mũi chân lên ghế chắc, tay chống sàn rộng hơn vai.", "Siết bụng để lưng không võng.", "Hạ ngực gần sàn rồi đẩy lên."], err: "Kê chân quá cao khi chưa quen. Bắt đầu từ bậc thấp.",
+    A: { h: [74, 30.8], t: 1, a: [107, 2], f: [30, 30], q: -75 }, B: { h: [72.6, 19.5], t: -14, a: [107, 2], f: [30, 30], q: -75 }, P: { box: [12, 24, 25] } },
+  db_floor: { n: "Đẩy tạ nằm sàn", en: "dumbbell floor press", g: "push", mu: ["chest", "arm", "delt"], need: ["db"], w: 1, kg: [[0.1, 0.16, 0.22], [0.05, 0.08, 0.12]], s: [10, 10, 10], r: [8, 15],
+    how: ["Nằm ngửa, gối co, mỗi tay cầm một tạ ở trên ngực.", "Hạ khuỷu tới khi chạm nhẹ sàn.", "Đẩy tạ thẳng lên trên ngực và thở ra."], err: "Thả khuỷu đập xuống sàn.",
+    A: { ...LIE, a: { u: 92, l: 92 } }, B: { ...LIE, a: { u: 4, l: 92 } }, P: { db: "a" } },
+  gym_chest: { n: "Máy đẩy ngực", en: "machine chest press", g: "push", mu: ["chest", "arm", "delt"], need: ["gym"], w: 2, s: [12, 10, 10], r: [8, 15],
+    how: ["Chỉnh ghế để tay cầm ngang giữa ngực.", "Tựa lưng, đẩy ra trước tới khi tay gần thẳng.", "Đưa về chậm, không để hai khối tạ chạm nhau."], err: "Nhấc lưng khỏi đệm để đẩy.",
+    A: { ...SEAT, a: [75, 55] }, B: { ...SEAT, a: [89, 57] }, P: { seat: [60, 23, [0, 42]], arm: [84, 114] } },
+  bb_bench: { n: "Đẩy ngực tạ đòn", en: "barbell bench press", g: "push", mu: ["chest", "arm", "delt"], need: ["gym"], j: ["shoulder"], w: 3, lv: 2, s: [10, 8, 8], r: [6, 12],
+    how: ["Nằm ghế, mắt ở dưới thanh đòn, hai chân chạm sàn, bả vai khép lại.", "Hạ đòn chạm nhẹ giữa ngực.", "Đẩy thẳng lên trên vai. Luôn có người đỡ hoặc khung chặn."], err: "Tập một mình mà không có khung chặn.",
+    A: { h: [84, 25], t: 180, a: [54, 54.5], f: [104, 3] }, B: { h: [84, 25], t: 180, a: [60, 36], f: [104, 3] }, P: { box: [28, 62, 19], bb: "a" } },
+
+  pike: { n: "Chống đẩy chữ V ngược", en: "pike push up", g: "push", mu: ["delt", "arm"], j: ["wrist", "shoulder", "neck"], lv: 2, s: [5, 5, 8], r: [5, 12],
+    how: ["Chống tay và mũi chân, đẩy hông lên cao thành chữ V ngược.", "Gập khuỷu, hạ đỉnh đầu về phía sàn, hơi chếch ra trước hai tay.", "Đẩy về và giữ hông cao."], err: "Hông tụt xuống, thành chống đẩy thường.",
+    A: { h: [76, 45], t: -35, a: [116, 2], f: [55, 6], q: -60, n: -20 }, B: { h: [82, 41], t: -46, a: [116, 2], f: [57, 6], q: -60, n: 0 } },
+  db_press: { n: "Đẩy tạ qua đầu", en: "dumbbell shoulder press", g: "push", mu: ["delt", "arm"], need: ["db"], j: ["shoulder", "back"], w: 1, kg: [[0.07, 0.11, 0.15], [0.035, 0.055, 0.08]], s: [10, 10, 10], r: [8, 15],
+    how: ["Đứng vững, hai tạ ngang vai, lòng bàn tay hướng ra trước.", "Siết bụng, đẩy tạ thẳng lên qua đầu.", "Hạ chậm về ngang vai."], err: "Ưỡn lưng dưới để đẩy.",
+    A: st({ a: { u: -62, l: 84 } }), B: st({ a: { u: 82, l: 92 } }), P: { db: "a" } },
+  gym_ohp: { n: "Máy đẩy vai", en: "machine shoulder press", g: "push", mu: ["delt", "arm"], need: ["gym"], j: ["shoulder"], w: 2, s: [12, 10, 10], r: [8, 15],
+    how: ["Chỉnh ghế để tay cầm ngang vai.", "Tựa lưng, đẩy lên tới khi tay gần thẳng.", "Hạ chậm về ngang vai."], err: "Nhún vai lên sát tai.",
+    A: { ...SEAT, a: { u: -50, l: 88 } }, B: { ...SEAT, a: { u: 80, l: 92 } }, P: { seat: [60, 23, [0, 42]], arm: [108, 78] } },
+
+  // ---- Kéo ----
+  prone_pull: { n: "Nằm sấp kéo tay", en: "prone lat pulldown superman pull", g: "pull", mu: ["back", "delt"], s: [10, 12, 15], r: [8, 15], tp: 4,
+    how: ["Nằm sấp, hai tay duỗi qua đầu, trán gần sàn.", "Nâng nhẹ ngực và tay, kéo khuỷu về sát sườn như đang hít xà.", "Ép hai bả vai lại một nhịp rồi duỗi tay ra."], err: "Ngửa cổ lên nhìn phía trước.",
+    A: { h: [66, 7], t: 5, a: [126, 12], f: [22, 4], q: 180 }, B: { h: [66, 7], t: 14, a: [107, 15], f: [22, 4], q: 180, e: -1 } },
+  prone_ytw: { n: "Nằm sấp nâng tay chữ Y", en: "prone Y raise", g: "pull", mu: ["back", "delt"], s: [8, 10, 12], r: [6, 15], tp: 5,
+    how: ["Nằm sấp, hai tay duỗi chếch lên thành chữ Y, ngón cái hướng lên.", "Nâng tay khỏi sàn bằng cơ giữa lưng, giữ 2 giây.", "Hạ chậm. Cổ luôn thẳng với lưng."], err: "Nâng bằng cách ưỡn lưng dưới.",
+    A: { h: [66, 7], t: 4, a: { u: -8, l: -4 }, f: [22, 4], q: 180 }, B: { h: [66, 7], t: 9, a: { u: 24, l: 26 }, f: [22, 4], q: 180 } },
+  db_row: { n: "Kéo tạ một tay", en: "one arm dumbbell row", g: "pull", mu: ["back", "arm"], need: ["db"], w: 1, side: 1, kg: [[0.12, 0.18, 0.25], [0.07, 0.11, 0.16]], s: [10, 10, 10], r: [8, 15],
+    how: ["Một tay chống ghế hoặc bàn, lưng phẳng, tay kia cầm tạ buông thẳng.", "Kéo khuỷu lên về phía hông.", "Hạ chậm tới khi tay duỗi hết rồi mới kéo lần kế."], err: "Xoay người để giật tạ lên.",
+    A: { h: [62, 44], t: 15, a: HANG, A: [113, 31], f: [66, 3], F: [50, 3] }, B: { h: [62, 44], t: 15, a: { u: -186, l: -92 }, A: [113, 31], f: [66, 3], F: [50, 3] }, P: { box: [106, 30, 28], db: "a" } },
+  band_row: { n: "Kéo dây ngồi", en: "seated band row", g: "pull", mu: ["back", "arm"], need: ["band"], s: [12, 12, 15], r: [10, 20],
+    how: ["Ngồi duỗi chân, vòng dây qua lòng bàn chân, hai tay cầm hai đầu dây.", "Ngồi thẳng, kéo khuỷu về sát sườn và ép hai bả vai.", "Thả chậm, không để dây giật về."], err: "Ngả người ra sau để kéo.",
+    A: { h: [56, 8], t: 86, a: [86, 30], f: [99, 6], q: 90 }, B: { h: [56, 8], t: 94, a: [64, 24], f: [99, 6], q: 90 }, P: { band: "toe" } },
+  gym_row: { n: "Kéo cáp ngồi", en: "seated cable row", g: "pull", mu: ["back", "arm"], need: ["gym"], w: 2, s: [12, 10, 10], r: [8, 15],
+    how: ["Ngồi thẳng, chân đạp vào bàn đỡ, gối hơi chùng.", "Kéo tay cầm về bụng, khuỷu sát sườn, ép hai bả vai.", "Thả chậm tới khi tay duỗi, lưng vẫn thẳng."], err: "Đu người ra trước ra sau lấy đà.",
+    A: { h: [54, 20], t: 84, a: [85, 41], f: [93, 12], q: 75 }, B: { h: [54, 20], t: 94, a: [63, 36], f: [93, 12], q: 75 }, P: { box: [40, 26, 15], cable: [136, 40] } },
+
+  hang: { n: "Treo xà", en: "active dead hang", g: "pull", mu: ["back", "arm"], need: ["bar"], j: ["shoulder", "wrist"], u: "s", s: [15, 25, 40], r: [10, 45],
+    how: ["Nắm xà rộng bằng vai, nhấc chân khỏi đất.", "Kéo nhẹ vai xuống xa tai, siết bụng.", "Thở đều tới hết giờ rồi đặt chân xuống, không nhảy."], err: "Buông lỏng hoàn toàn hai vai.", A: HANGING, P: { bar: [80, 103] } },
+  pull_neg: { n: "Hít xà pha hạ", en: "negative pull up", g: "pull", mu: ["back", "arm"], need: ["bar", "chair"], j: ["shoulder", "wrist"], s: [3, 4, 5], r: [3, 6], tp: 8,
+    how: ["Đứng lên ghế để cằm ở trên xà.", "Nhấc chân, hạ người thật chậm trong 3 đến 5 giây tới khi tay thẳng.", "Bước lên ghế rồi làm lại."], err: "Rơi tự do ở nửa cuối.", A: TOPBAR, B: HANGING, P: { bar: [80, 103] } },
+  chin: { n: "Hít xà ngửa tay", en: "chin up", g: "pull", mu: ["back", "arm"], need: ["bar"], j: ["shoulder", "wrist"], lv: 2, s: [2, 3, 6], r: [2, 8], tp: 5,
+    how: ["Nắm xà ngửa tay, rộng bằng vai.", "Kéo tới khi cằm qua xà, khuỷu sát sườn.", "Hạ chậm tới khi tay thẳng."], err: "Đung đưa chân lấy đà.", A: HANGING, B: TOPBAR, P: { bar: [80, 103] } },
+  pull_up: { n: "Hít xà", en: "pull up", g: "pull", mu: ["back", "arm"], need: ["bar"], j: ["shoulder", "wrist"], lv: 2, s: [2, 3, 5], r: [2, 12], tp: 5,
+    how: ["Nắm xà sấp tay, rộng hơn vai một chút.", "Kéo hai khuỷu xuống tới khi cằm qua xà.", "Hạ chậm tới khi tay thẳng."], err: "Chỉ kéo nửa hành trình.", A: HANGING, B: TOPBAR, P: { bar: [80, 103] } },
+  band_down: { n: "Kéo dây từ trên xuống", en: "band lat pulldown", g: "pull", mu: ["back", "arm"], need: ["band"], j: ["shoulder"], s: [12, 12, 15], r: [10, 20],
+    how: ["Mắc dây vào chốt cửa trên cao, kéo thử xem đã chắc chưa, rồi quỳ gối phía dưới.", "Kéo khuỷu xuống về phía sườn.", "Thả chậm lên tới khi tay duỗi."], err: "Mắc dây vào chỗ có thể bật ra.",
+    A: { h: [62, 25], t: 88, a: [80, 80], f: [42, 5], q: 180 }, B: { h: [62, 25], t: 94, a: [70, 52], f: [42, 5], q: 180 }, P: { band: [96, 112] } },
+  gym_pulldown: { n: "Kéo xô máy", en: "lat pulldown", g: "pull", mu: ["back", "arm"], need: ["gym"], j: ["shoulder"], w: 2, s: [12, 10, 10], r: [8, 15],
+    how: ["Chỉnh đệm chặn đùi, nắm thanh rộng hơn vai.", "Kéo thanh xuống ngang ngực trên, khuỷu hướng xuống.", "Thả chậm lên tới khi tay duỗi."], err: "Kéo thanh ra sau gáy.",
+    A: { ...SEAT, t: 90, a: [72, 86] }, B: { ...SEAT, t: 98, a: [68, 62] }, P: { seat: [60, 23], cable: [76, 116] } },
+
+  // ---- Đùi trước ----
+  sit_stand: { n: "Đứng lên ngồi xuống ghế", en: "sit to stand", g: "leg", mu: ["quad", "glute"], need: ["chair"], s: [10, 15, 15], r: [8, 20],
+    how: ["Ngồi mép ghế, chân rộng bằng hông, tay bắt chéo trước ngực.", "Hơi ngả người ra trước, đạp gót đứng thẳng dậy.", "Ngồi xuống chậm, không thả rơi."], err: "Hai gối chụm vào nhau khi đứng lên.",
+    A: { h: [54, 27], t: 76, a: BOX, f: [75, 3], F: [71, 3] }, B: st({ a: BOX }), P: { chair: [36, 24, 23, -1] } },
+  squat: { n: "Squat", en: "bodyweight squat", g: "leg", mu: ["quad", "glute"], j: ["knee"], s: [10, 15, 20], r: [8, 20],
+    how: ["Chân rộng bằng vai, mũi chân hơi xoay ra.", "Đẩy hông ra sau và hạ xuống, gối theo hướng mũi chân.", "Xuống tới khi đùi gần song song sàn, đạp cả bàn chân để đứng lên."], err: "Nhấc gót hoặc gối chụm vào trong.", A: st(), B: { ...SQ, a: { u: 2, l: 6 } } },
+  squat_slow: { n: "Squat chậm, dừng dưới", en: "tempo pause squat", g: "leg", mu: ["quad", "glute"], j: ["knee"], s: [8, 10, 12], r: [6, 15], tp: 7,
+    how: ["Hạ xuống trong 3 giây.", "Dừng ở điểm thấp nhất 2 giây, lưng vẫn thẳng.", "Đứng lên trong 1 giây."], err: "Thả lỏng lưng khi dừng ở dưới.", A: st(), B: { ...SQ, h: [53, 21], t: 57, a: { u: 2, l: 6 } } },
+  goblet: { n: "Squat ôm tạ", en: "goblet squat", g: "leg", mu: ["quad", "glute", "core"], need: ["db"], j: ["knee"], w: 1, kg: [[0.14, 0.22, 0.3], [0.1, 0.16, 0.22]], s: [10, 10, 10], r: [8, 15],
+    how: ["Hai tay ôm một đầu tạ trước ngực.", "Hạ hông giữa hai chân, ngực mở, khuỷu gần chạm phía trong gối.", "Đạp cả bàn chân để đứng lên."], err: "Tạ kéo người đổ ra trước.", A: st({ a: { u: -64, l: 70 } }), B: { ...SQ, t: 64, a: { u: -58, l: 74 } }, P: { one: 1 } },
+  gym_legpress: { n: "Máy đạp đùi", en: "leg press", g: "leg", mu: ["quad", "glute"], need: ["gym"], j: ["knee"], w: 2, s: [12, 10, 10], r: [8, 15],
+    how: ["Đặt chân rộng bằng vai giữa bàn đạp, lưng và hông sát ghế.", "Hạ tới khi gối gập khoảng 90 độ.", "Đạp lên, không khóa thẳng gối."], err: "Hông nhấc khỏi ghế khi hạ sâu.",
+    A: { h: [58, 20], t: 132, a: [60, 26], f: [85, 42], q: 128 }, B: { h: [58, 20], t: 132, a: [60, 26], f: [91, 47], q: 128 }, P: { seat: [56, 14, [-16, 34]], plate: 1 } },
+  bb_squat: { n: "Squat tạ đòn", en: "barbell back squat", g: "leg", mu: ["quad", "glute", "core"], need: ["gym"], j: ["knee", "back"], w: 3, lv: 2, s: [10, 8, 8], r: [6, 12],
+    how: ["Đặt đòn trên cơ vai sau, không đặt lên cổ. Dùng khung có thanh chặn.", "Hít sâu, siết bụng rồi hạ hông xuống.", "Đạp đứng lên, lưng giữ nguyên góc."], err: "Chúi người, biến thành gập lưng.", A: st({ a: { u: -120, l: 50 } }), B: { ...SQ, t: 60, a: { u: -140, l: 30 } }, P: { bb: "back" } },
+
+  step_up: { n: "Bước lên bậc", en: "step up", g: "leg", mu: ["quad", "glute"], need: ["step"], j: ["knee"], side: 1, s: [8, 10, 12], r: [6, 15],
+    how: ["Đặt cả bàn chân lên bậc thang hoặc bậc thềm.", "Dồn lực vào chân trên để đứng lên bậc.", "Bước xuống chậm. Hết số lần thì đổi chân."], err: "Lấy đà bằng chân dưới.",
+    A: { h: [70, 45], t: 84, a: DOWN, f: [94, 19], F: [66, 3] }, B: { h: [93, 62.5], t: 90, a: DOWN, f: [95, 19], F: [91, 21] }, P: { box: [84, 40, 16] } },
+  split: { n: "Chùng chân tại chỗ", en: "split squat", g: "leg", mu: ["quad", "glute"], j: ["knee"], side: 1, s: [6, 8, 10], r: [5, 12],
+    how: ["Một chân trước, một chân sau, cách nhau một bước dài. Vịn tường nếu chưa vững.", "Hạ thẳng người tới khi gối sau gần chạm sàn.", "Đạp gót trước để lên. Hết số lần thì đổi chân."], err: "Đổ người ra trước.", A: { ...SPLIT_A, a: DOWN }, B: { ...SPLIT_B, a: DOWN } },
+  lunge_rev: { n: "Bước lùi chùng chân", en: "reverse lunge", g: "leg", mu: ["quad", "glute"], j: ["knee"], side: 1, s: [6, 8, 10], r: [5, 12],
+    how: ["Đứng thẳng, bước một chân ra sau.", "Hạ gối sau gần sàn, gối trước ở trên bàn chân.", "Đạp chân trước để về tư thế đứng."], err: "Bước quá ngắn làm gối trước chồm tới.", A: st({ h: [84, 46.6], f: [87, 3], F: [83, 3], a: DOWN }), B: { ...SPLIT_B, a: DOWN } },
+  bulgarian: { n: "Chùng chân kê chân sau", en: "bulgarian split squat", g: "leg", mu: ["quad", "glute"], need: ["chair"], j: ["knee"], side: 1, lv: 2, s: [5, 6, 8], r: [5, 12],
+    how: ["Đặt mu bàn chân sau lên ghế chắc.", "Hạ thẳng xuống, dồn lực vào chân trước.", "Đạp gót trước để lên. Hết số lần thì đổi chân."], err: "Đứng quá gần ghế.",
+    A: { h: [70, 43.5], t: 86, a: DOWN, f: [86, 3], F: [42, 26], Q: 190 }, B: { h: [66, 25], t: 80, a: DOWN, f: [86, 3], F: [42, 26], Q: 190 }, P: { box: [18, 26, 22] } },
+  db_split: { n: "Chùng chân cầm tạ", en: "dumbbell split squat", g: "leg", mu: ["quad", "glute"], need: ["db"], j: ["knee"], w: 1, side: 1, kg: [[0.07, 0.12, 0.17], [0.05, 0.08, 0.12]], s: [8, 8, 8], r: [6, 12],
+    how: ["Mỗi tay một tạ buông dọc thân, chân trước chân sau.", "Hạ thẳng người tới khi gối sau gần chạm sàn.", "Đạp gót trước để lên. Hết số lần thì đổi chân."], err: "Cầm tạ nặng quá nên mất thăng bằng.", A: { ...SPLIT_A, a: HANG }, B: { ...SPLIT_B, a: HANG }, P: { db: "a" } },
+
+  // ---- Mông, đùi sau ----
+  hinge_bw: { n: "Gập hông", en: "bodyweight hip hinge good morning", g: "hip", mu: ["ham", "glute"], j: ["back"], s: [12, 15, 15], r: [10, 20],
+    how: ["Chân rộng bằng hông, hai tay chống hông, gối hơi chùng.", "Đẩy hông ra sau, thân nghiêng tới trước, lưng phẳng.", "Khi thấy căng đùi sau thì siết mông đứng lên."], err: "Cong lưng thay vì đẩy hông.",
+    A: st({ a: [72, 52], F: [68, 3] }), B: { h: [58, 44], t: 18, a: [64, 49], f: [71, 3], F: [67, 3] } },
+  hinge_sl: { n: "Gập hông một chân", en: "single leg romanian deadlift bodyweight", g: "hip", mu: ["ham", "glute"], j: ["back"], side: 1, s: [6, 8, 10], r: [5, 12], tp: 4,
+    how: ["Đứng một chân, gối hơi chùng. Vịn tường nếu chưa vững.", "Đẩy hông ra sau, chân kia duỗi ra sau thành một đường với thân.", "Siết mông đứng về."], err: "Mở hông sang một bên.",
+    A: st({ a: HANG, F: { u: -92, l: -100 } }), B: { h: [68, 46], t: 6, a: HANG, f: [71, 3], F: { u: -184, l: -182 }, Q: 250 } },
+  db_rdl: { n: "Gập hông cầm tạ", en: "dumbbell romanian deadlift", g: "hip", mu: ["ham", "glute", "back"], need: ["db"], j: ["back"], w: 1, kg: [[0.12, 0.2, 0.28], [0.08, 0.13, 0.2]], s: [10, 10, 10], r: [8, 15],
+    how: ["Hai tạ sát đùi, gối hơi chùng.", "Đẩy hông ra sau, trượt tạ dọc chân tới giữa cẳng chân, lưng phẳng.", "Siết mông đứng lên."], err: "Tạ trôi xa chân và lưng bị cong.", A: st({ a: { u: -88, l: -88 } }), B: { h: [56, 43], t: 22, a: { u: -96, l: -94 }, f: [70, 3], F: [66, 3] }, P: { db: "a" } },
+  gym_legcurl: { n: "Máy móc đùi sau", en: "lying leg curl", g: "hip", mu: ["ham"], need: ["gym"], w: 2, s: [12, 10, 10], r: [8, 15],
+    how: ["Nằm sấp, đệm ở ngay trên gót chân, gối sát mép ghế.", "Co gót về phía mông.", "Hạ chậm."], err: "Nhấc hông khỏi ghế.",
+    A: { h: [76, 29], t: 0, a: { u: -60, l: -20 }, f: { u: 180, l: 184 }, q: 250 }, B: { h: [76, 29], t: 0, a: { u: -60, l: -20 }, f: { u: 180, l: 96 }, q: 160 }, P: { box: [54, 66, 22], pad: 1 } },
+  bb_rdl: { n: "Gập hông tạ đòn", en: "barbell romanian deadlift", g: "hip", mu: ["ham", "glute", "back"], need: ["gym"], j: ["back"], w: 3, lv: 2, s: [10, 8, 8], r: [6, 12],
+    how: ["Nắm đòn rộng bằng vai, đòn sát đùi, gối hơi chùng.", "Đẩy hông ra sau, trượt đòn dọc chân tới dưới gối, lưng phẳng.", "Siết mông đứng lên."], err: "Đòn rời xa chân và lưng bị cong.", A: st({ a: { u: -86, l: -86 } }), B: { h: [56, 43], t: 22, a: { u: -98, l: -94 }, f: [70, 3], F: [66, 3] }, P: { bb: "hand" } },
+  bridge: { n: "Cầu mông", en: "glute bridge", g: "hip", mu: ["glute", "ham"], s: [12, 15, 20], r: [10, 20],
+    how: ["Nằm ngửa, gối co, bàn chân gần mông.", "Siết mông nâng hông tới khi vai, hông và gối thẳng hàng.", "Giữ 1 giây rồi hạ chậm."], err: "Ưỡn lưng dưới để lên cao hơn.",
+    A: { h: [78, 7], t: 180, a: FLAT, f: [99, 3] }, B: { h: [74.3, 22], t: 208, n: -24, a: FLAT, f: [99, 3] } },
+  thrust: { n: "Đẩy hông tựa ghế", en: "hip thrust bodyweight", g: "hip", mu: ["glute", "ham"], need: ["chair"], s: [10, 12, 15], r: [8, 20],
+    how: ["Tựa bả vai vào mép ghế chắc đã kê sát tường.", "Siết mông đẩy hông lên ngang gối, cằm hơi thu.", "Hạ chậm."], err: "Ghế bị trượt. Kê sát tường trước khi tập.",
+    A: { h: [74.3, 12], t: 152, n: -20, a: { u: -18, l: -24 }, f: [97, 3] }, B: { h: [78, 27], t: 180, n: -30, a: { u: 8, l: 2 }, f: [99, 3] }, P: { box: [18, 28, 22] } },
+  bridge_sl: { n: "Cầu mông một chân", en: "single leg glute bridge", g: "hip", mu: ["glute", "ham"], side: 1, s: [6, 8, 10], r: [5, 15],
+    how: ["Như cầu mông, một chân duỗi thẳng ngang đùi chân kia.", "Siết mông bên chân trụ để nâng hông, giữ hai bên hông bằng nhau.", "Hạ chậm. Hết số lần thì đổi chân."], err: "Hông lệch xuống một bên.",
+    A: { h: [78, 7], t: 180, a: FLAT, f: [99, 3], F: { u: 48, l: 44 }, Q: 120 }, B: { h: [74.3, 22], t: 208, n: -24, a: FLAT, f: [99, 3], F: { u: 12, l: 12 }, Q: 95 } },
+
+  // ---- Tay, bắp chân ----
+  calf: { n: "Nhón gót", en: "standing calf raise", g: "arm", mu: ["calf"], j: ["ankle"], s: [12, 15, 20], r: [10, 25],
+    how: ["Đứng vịn tường, chân rộng bằng hông.", "Nhón lên cao nhất có thể, giữ 1 giây.", "Hạ chậm."], err: "Nhún nhanh theo đà.", A: st({ a: [96, 66] }), B: st({ h: [71, 52.4], a: [96, 69], f: [73, 9], F: [68, 9], q: -44 }), P: { wall: 99 } },
+  db_curl: { n: "Cuốn tay trước", en: "dumbbell biceps curl", g: "arm", mu: ["arm"], need: ["db"], w: 1, kg: [[0.07, 0.1, 0.13], [0.035, 0.05, 0.07]], s: [10, 10, 10], r: [8, 15],
+    how: ["Hai tạ dọc thân, lòng bàn tay hướng ra trước.", "Giữ khuỷu sát sườn, cuốn tạ lên ngang vai.", "Hạ chậm tới khi tay thẳng."], err: "Ngả lưng lấy đà.", A: st({ a: { u: -92, l: -84 } }), B: st({ a: { u: -84, l: 62 } }), P: { db: "a" } },
+  band_curl: { n: "Cuốn tay bằng dây", en: "band biceps curl", g: "arm", mu: ["arm"], need: ["band"], s: [12, 15, 15], r: [10, 20],
+    how: ["Đứng giẫm lên giữa dây, hai tay cầm hai đầu.", "Giữ khuỷu sát sườn, cuốn tay lên ngang vai.", "Hạ chậm, không để dây giật xuống."], err: "Đưa khuỷu ra trước.", A: st({ a: { u: -90, l: -72 } }), B: st({ a: { u: -84, l: 56 } }), P: { band: "toe" } },
+  chair_dip: { n: "Chống tay sau ghế", en: "bench dip bent knee", g: "arm", mu: ["arm", "chest"], need: ["chair"], j: ["shoulder", "wrist"], s: [5, 8, 12], r: [5, 15],
+    how: ["Hai tay chống mép ghế chắc ở phía sau, gối co, mông sát ghế.", "Gập khuỷu về phía sau, hạ người tới khi khuỷu khoảng 90 độ.", "Đẩy lên bằng tay."], err: "Hạ quá sâu làm căng vai.",
+    A: { h: [66, 25], t: 104, a: [57, 27], f: [94, 3] }, B: { h: [66, 12], t: 104, a: [57, 27], f: [94, 3] }, P: { box: [34, 24, 25] } },
+  db_lateral: { n: "Dang tay cầm tạ", en: "dumbbell lateral raise", g: "arm", mu: ["delt"], need: ["db"], j: ["shoulder"], w: 1, kg: [[0.04, 0.06, 0.08], [0.02, 0.03, 0.045]], s: [10, 12, 12], r: [10, 15],
+    how: ["Hai tạ dọc thân, khuỷu hơi cong.", "Nâng hai tay sang ngang tới ngang vai.", "Hạ chậm trong 2 giây."], err: "Nhún vai lên sát tai.",
+    A: { h: [80, 46.2], t: 90, K: -1, a: { u: -78, l: -82 }, A: { u: -102, l: -98 }, f: [87, 3], F: [73, 3] }, B: { h: [80, 46.2], t: 90, K: -1, a: { u: -2, l: -6 }, A: { u: -178, l: -174 }, f: [87, 3], F: [73, 3] }, P: { front: 1, db: "aA" } },
+  band_apart: { n: "Kéo giãn dây trước ngực", en: "band pull apart", g: "arm", mu: ["delt", "back"], need: ["band"], s: [12, 15, 15], r: [10, 20],
+    how: ["Hai tay cầm dây trước ngực, khuỷu gần thẳng.", "Kéo hai tay sang hai bên tới khi dây chạm ngực.", "Trả về chậm."], err: "Cong lưng ra sau khi kéo.",
+    A: { h: [80, 46.2], t: 90, K: -1, a: [95, 72], A: [65, 72], E: 1, f: [87, 3], F: [73, 3] }, B: { h: [80, 46.2], t: 90, K: -1, a: [109, 76], A: [51, 76], E: 1, f: [87, 3], F: [73, 3] }, P: { front: 1, apart: 1 } },
+
+  // ---- Bụng ----
+  deadbug: { n: "Nằm ngửa duỗi tay chân", en: "dead bug exercise", g: "core", mu: ["core"], side: 1, s: [6, 8, 10], r: [5, 12], tp: 4,
+    how: ["Nằm ngửa, hai tay chỉ lên trần, gối gập 90 độ phía trên hông.", "Ép lưng dưới sát sàn, hạ chậm một tay qua đầu và duỗi chân bên kia.", "Đưa về rồi đổi bên."], err: "Lưng dưới cong khỏi sàn.",
+    A: { h: [78, 7], t: 180, a: { u: 92, l: 90 }, f: { u: 92, l: 2 }, q: 80 }, B: { h: [78, 7], t: 180, a: { u: 170, l: 172 }, A: { u: 92, l: 90 }, f: { u: 92, l: 2 }, F: { u: 14, l: 8 }, q: 80, Q: 80 } },
+  birddog: { n: "Quỳ duỗi tay chân đối bên", en: "bird dog exercise", g: "core", mu: ["core", "glute", "back"], j: ["wrist"], side: 1, s: [6, 8, 10], r: [5, 12], tp: 4,
+    how: ["Quỳ bốn điểm, tay dưới vai, gối dưới hông.", "Duỗi một tay ra trước và chân bên kia ra sau, ngang với thân.", "Giữ 2 giây rồi đổi bên."], err: "Võng lưng hoặc nghiêng hông.",
+    A: { h: [66, 25], t: 10.8, a: { u: -90, l: -90 }, A: [97.4, 1.5], f: [44, 4], F: { u: -90, l: -178 }, q: 180 }, B: { h: [66, 25], t: 10.8, a: { u: 12, l: 12 }, A: [97.4, 1.5], f: [44, 4], F: { u: -186, l: -184 }, q: 180, Q: 250 } },
+  plank_knee: { n: "Plank quỳ gối", en: "knee plank", g: "core", mu: ["core"], u: "s", s: [20, 30, 45], r: [15, 45],
+    how: ["Chống hai cẳng tay, khuỷu ngay dưới vai, gối chạm sàn.", "Siết bụng và mông, người thẳng từ đầu tới gối.", "Thở đều, không nín thở."], err: "Mông nhô cao hoặc lưng võng.", A: { h: [69.1, 9.6], t: 16, a: { u: -90, l: 0 }, f: [28, 12], q: 150 } },
+  plank: { n: "Plank", en: "forearm plank", g: "core", mu: ["core"], u: "s", s: [20, 30, 45], r: [15, 60],
+    how: ["Chống hai cẳng tay, khuỷu ngay dưới vai, mũi chân chạm sàn.", "Siết bụng và mông, người thẳng từ đầu tới gót.", "Thở đều, không nín thở. Lưng bắt đầu võng thì dừng."], err: "Cố giữ lâu khi lưng đã võng.", A: { h: [68.4, 13.4], t: 9.1, a: { u: -90, l: 0 }, f: [25, 6], q: -75 } },
+  plank_tap: { n: "Plank chạm vai", en: "plank shoulder tap", g: "core", mu: ["core", "delt"], j: ["wrist", "shoulder"], tot: 1, s: [10, 16, 20], r: [10, 30], tp: 1.8,
+    how: ["Chống thẳng tay, chân mở rộng hơn vai.", "Nhấc một tay chạm vai bên kia, hông giữ yên.", "Đổi tay luân phiên."], err: "Hông lắc sang hai bên.", A: { ...UP1, A: [103, 2] }, B: { ...UP1, a: [110, 35], A: [103, 2] } },
+  climber: { n: "Leo núi chậm", en: "slow mountain climber", g: "core", mu: ["core", "quad"], j: ["wrist", "shoulder"], tot: 1, s: [10, 16, 24], r: [10, 40], tp: 1.8,
+    how: ["Chống thẳng tay như đầu bài chống đẩy.", "Kéo một gối về phía ngực, siết bụng.", "Đổi chân luân phiên, chậm và chắc."], err: "Đẩy mông lên cao.",
+    A: { ...UP1, f: [30, 6], F: [70, 9], Q: -60 }, B: { ...UP1, f: [70, 9], F: [30, 6], q: -60, Q: -75 } },
+  crunch: { n: "Gập bụng", en: "crunch", g: "core", mu: ["core"], j: ["neck"], s: [10, 15, 20], r: [8, 20],
+    how: ["Nằm ngửa, gối co, tay đặt nhẹ hai bên tai.", "Cuốn vai lên khỏi sàn và thở ra, lưng dưới vẫn chạm sàn.", "Hạ chậm, không kéo cổ."], err: "Dùng tay kéo cổ.",
+    A: { h: [80, 7], t: 180, a: HOLD, f: [102, 3] }, B: { h: [80, 7], t: 160, n: -26, c: -3, a: { u: 96, l: 204 }, f: [102, 3] } },
+  rev_crunch: { n: "Gập bụng ngược", en: "reverse crunch", g: "core", mu: ["core"], s: [8, 12, 15], r: [6, 15], tp: 4,
+    how: ["Nằm ngửa, tay dọc thân, gối gập 90 độ phía trên hông.", "Cuốn hông lên khỏi sàn, kéo gối về phía ngực.", "Hạ chậm, không để chân văng xuống."], err: "Vung chân lấy đà.",
+    A: { h: [78, 7], t: 180, a: FLAT, f: { u: 92, l: 2 }, q: 80 }, B: { h: [76.5, 15], t: 195, n: -12, a: FLAT, f: { u: 138, l: 40 }, q: 110 } },
+  leg_raise: { n: "Nâng chân", en: "lying leg raise", g: "core", mu: ["core"], j: ["back"], s: [6, 10, 12], r: [5, 15], tp: 4,
+    how: ["Nằm ngửa, tay đặt dưới mông, ép lưng dưới sát sàn.", "Nâng hai chân lên tới khi vuông góc với sàn.", "Hạ chậm, dừng trước khi lưng dưới bị nhấc lên."], err: "Hạ chân quá thấp làm cong lưng.",
+    A: { h: [74, 7], t: 180, a: FLAT, f: { u: 10, l: 8 }, q: 80 }, B: { h: [74, 7], t: 180, a: FLAT, f: { u: 86, l: 84 }, q: 160 } },
+  bicycle: { n: "Gập bụng đạp xe", en: "bicycle crunch slow", g: "core", mu: ["core"], j: ["neck", "back"], tot: 1, s: [10, 16, 20], r: [10, 30], tp: 2,
+    how: ["Nằm ngửa, tay đặt nhẹ bên tai, hai vai nhấc khỏi sàn.", "Đưa khuỷu về phía gối bên kia, chân còn lại duỗi thẳng.", "Đổi bên luân phiên, chậm."], err: "Đạp nhanh mà vai không xoay.",
+    A: { h: [76, 7], t: 160, n: -22, a: { u: 96, l: 204 }, f: { u: 118, l: 10 }, F: { u: 16, l: 12 }, q: 90, Q: 80 }, B: { h: [76, 7], t: 160, n: -22, a: { u: 96, l: 204 }, f: { u: 16, l: 12 }, F: { u: 118, l: 10 }, q: 80, Q: 90 } },
+  knee_hang: { n: "Treo xà co gối", en: "hanging knee raise", g: "core", mu: ["core", "arm"], need: ["bar"], j: ["shoulder", "wrist"], lv: 2, s: [5, 8, 10], r: [4, 15], tp: 4,
+    how: ["Treo thẳng tay trên xà, siết vai.", "Co hai gối lên ngang hông, cuốn nhẹ xương chậu.", "Hạ chậm, không đung đưa."], err: "Lắc người lấy đà.",
+    A: { ...HANGING, f: { u: -84, l: -128 } }, B: { h: [80, 40], t: 96, a: [80, 101], f: { u: 12, l: -84 }, q: -10 }, P: { bar: [80, 103] } },
+  side_knee: { n: "Plank nghiêng quỳ gối", en: "side plank on knees", g: "core", mu: ["core"], j: ["shoulder"], u: "s", side: 1, s: [15, 20, 30], r: [10, 40],
+    how: ["Nằm nghiêng, chống một cẳng tay, khuỷu ngay dưới vai, gối gập.", "Nâng hông tới khi đầu, hông và gối thẳng hàng.", "Thở đều. Hết giờ thì đổi bên."], err: "Hông tụt ra sau.", A: { h: [70, 9.6], t: 16, a: { u: 90, l: 90 }, A: { u: -90, l: -8 }, f: { u: 198, l: 180 }, q: 180 } },
+  side_plank: { n: "Plank nghiêng", en: "side plank", g: "core", mu: ["core"], j: ["shoulder"], u: "s", side: 1, s: [15, 20, 30], r: [10, 45],
+    how: ["Nằm nghiêng, chống một cẳng tay, hai chân chồng lên nhau.", "Nâng hông tới khi người thẳng từ đầu tới chân.", "Thở đều. Hết giờ thì đổi bên."], err: "Vai đổ ra trước khuỷu.", A: { h: [67.8, 11.4], t: 12, a: { u: 90, l: 90 }, A: { u: -90, l: -8 }, f: [25, 4], q: 60 } },
+  twist: { n: "Ngồi xoay thân", en: "russian twist", g: "core", mu: ["core"], j: ["back"], tot: 1, s: [10, 16, 20], r: [10, 30], tp: 1.8,
+    how: ["Ngồi, gối co, ngả thân ra sau khoảng 45 độ, lưng thẳng.", "Xoay vai đưa hai tay sang một bên hông.", "Đổi bên luân phiên, gót chạm sàn cho dễ."], err: "Chỉ đưa tay mà vai không xoay.",
+    A: { h: [70, 8], t: 118, a: [76, 25], f: [98, 3] }, B: { h: [70, 8], t: 118, a: [54, 10], f: [98, 3] } },
+
+  // ---- Tim mạch ----
+  walk: { n: "Đi bộ nhanh", en: "brisk walking technique", g: "cardio", mu: ["quad"], u: "m", how: ["Đi thẳng lưng, mắt nhìn xa, tay vung tự nhiên.", "Đi nhanh tới mức nói được thành câu nhưng không hát được.", "Mang giày êm, chọn chỗ sáng. Đi trên vỉa hè; không có vỉa hè thì đi sát mép đường bên phải."], err: "Đi dạo quá chậm, tim không đập nhanh hơn.",
+    A: { h: [70, 45.4], t: 86, a: { u: -116, l: -98 }, A: { u: -66, l: -34 }, f: [87, 4], F: [54, 6], q: 14, Q: -42 }, B: { h: [70, 45.4], t: 86, a: { u: -66, l: -34 }, A: { u: -116, l: -98 }, f: [54, 6], F: [87, 4], q: -42, Q: 14 }, d: 1.5 },
+  jog: { n: "Chạy xen đi bộ", en: "run walk intervals beginner", g: "cardio", mu: ["quad", "calf"], j: ["knee", "ankle", "back"], im: 1, u: "m", how: ["Chạy chậm, bước ngắn, tiếp đất nhẹ dưới thân người.", "Hết đoạn chạy thì đi bộ cho nhịp thở dịu lại.", "Chạy tới mức vẫn nói được câu ngắn."], err: "Chạy nhanh ngay từ đầu nên kiệt sức sớm.",
+    A: { h: [70, 47.5], t: 80, a: { u: -142, l: -52 }, A: { u: -58, l: 38 }, f: { u: -28, l: -104 }, F: { u: -108, l: -166 }, q: -6, Q: -76 }, B: { h: [70, 47.5], t: 80, a: { u: -58, l: 38 }, A: { u: -142, l: -52 }, f: { u: -108, l: -166 }, F: { u: -28, l: -104 }, q: -76, Q: -6 }, d: 1.1 },
+  bike: { n: "Đạp xe", en: "cycling steady pace", g: "cardio", mu: ["quad"], u: "m", how: ["Chỉnh yên để gối hơi chùng khi bàn đạp ở thấp nhất.", "Đạp đều, nói được thành câu nhưng không hát được.", "Ra đường thì đội mũ bảo hiểm và bật đèn khi trời tối."], err: "Yên quá thấp làm đau gối.",
+    F: (t) => { const x = 8 * Math.sin(2 * Math.PI * t), y = 8 * Math.cos(2 * Math.PI * t); return { h: [58, 50.5], t: 52, a: [99, 57], f: [76 + x, 19 + y], F: [76 - x, 19 - y] }; }, P: { bike: 1 }, d: 1.5 },
+  rope: { n: "Nhảy dây", en: "jump rope basics", g: "cardio", mu: ["calf", "quad"], j: ["knee", "ankle", "back"], im: 1, u: "m", how: ["Nhảy thấp, chỉ vừa đủ cho dây qua, tiếp đất bằng nửa bàn chân trước.", "Xoay dây bằng cổ tay, khuỷu sát sườn.", "Nhảy một đoạn rồi nghỉ một đoạn theo đồng hồ."], err: "Nhảy quá cao.",
+    A: { h: [80, 46], t: 90, K: -1, a: { u: -74, l: -16 }, A: { u: -106, l: -164 }, f: [83, 3], F: [77, 3] }, B: { h: [80, 53], t: 90, K: -1, a: { u: -74, l: -10 }, A: { u: -106, l: -170 }, f: [83, 9.6], F: [77, 9.6] }, P: { front: 1, rope: 1 }, d: 1 },
+  march: { n: "Nâng gối tại chỗ", en: "marching in place", g: "cardio", mu: ["quad"], u: "m", how: ["Đứng thẳng, nâng từng gối lên ngang hông.", "Tay vung ngược với chân.", "Giữ nhịp đều, thở bằng bụng."], err: "Ngả người ra sau khi nâng gối.",
+    A: st({ a: { u: -124, l: -34 }, A: { u: -66, l: 24 }, f: { u: -2, l: -92 }, F: [69, 3] }), B: st({ a: { u: -66, l: 24 }, A: { u: -124, l: -34 }, f: [71, 3], F: { u: -2, l: -92 } }), d: 1.7 },
+  step_jack: { n: "Bước ngang vung tay", en: "low impact step jack", g: "cardio", mu: ["quad", "delt"], u: "m", how: ["Bước một chân sang ngang, hai tay vung lên.", "Thu chân về, hạ tay.", "Đổi bên luân phiên, không bật nhảy."], err: "Bước quá nhỏ nên tim không tăng nhịp.",
+    A: { h: [80, 46.5], t: 90, K: -1, a: { u: -78, l: -82 }, A: { u: -102, l: -98 }, f: [84, 3], F: [76, 3] }, B: { h: [85, 43.6], t: 90, K: -1, a: { u: 48, l: 76 }, A: { u: -228, l: -256 }, f: [102, 3], F: [73, 3] }, P: { front: 1 }, d: 1.9 },
+  box: { n: "Đấm gió", en: "shadow boxing beginner", g: "cardio", mu: ["delt", "core"], u: "m", how: ["Chân trước chân sau, hai nắm tay che cằm.", "Đấm thẳng từng tay, xoay hông theo cú đấm.", "Thu tay về che cằm ngay sau mỗi cú."], err: "Khóa cứng khuỷu khi đấm.",
+    A: { h: [68, 44], t: 86, a: { u: 4, l: 2 }, A: { u: -66, l: 66 }, f: [82, 3], F: [54, 4] }, B: { h: [70, 44], t: 84, a: { u: -66, l: 66 }, A: { u: 4, l: 2 }, f: [82, 3], F: [54, 4] }, d: 1.2 },
+  jack: { n: "Bật nhảy dang tay chân", en: "jumping jacks", g: "cardio", mu: ["quad", "delt"], j: ["knee", "ankle", "back"], im: 1, u: "m", how: ["Bật nhẹ mở hai chân, hai tay vung qua đầu.", "Bật thu chân về, hạ tay.", "Tiếp đất mềm, gối hơi chùng."], err: "Tiếp đất bằng cả gót chân.",
+    A: { h: [80, 46.5], t: 90, K: -1, a: { u: -78, l: -82 }, A: { u: -102, l: -98 }, f: [83, 3], F: [77, 3] }, B: { h: [80, 43], t: 90, K: -1, a: { u: 52, l: 84 }, A: { u: -232, l: -264 }, f: [97, 3], F: [63, 3] }, P: { front: 1 }, d: 1.2 },
+  high_knee: { n: "Chạy nâng cao gối", en: "high knees exercise", g: "cardio", mu: ["quad", "core"], j: ["knee", "ankle", "back"], im: 1, u: "m", how: ["Chạy tại chỗ, nâng gối ngang hông.", "Tiếp đất nhẹ bằng nửa bàn chân trước.", "Tay đánh theo nhịp chân."], err: "Ngả người ra sau.",
+    A: st({ h: [70, 49], a: { u: -130, l: -40 }, A: { u: -62, l: 30 }, f: { u: 4, l: -96 }, F: [69, 5], Q: -20 }), B: st({ h: [70, 49], a: { u: -62, l: 30 }, A: { u: -130, l: -40 }, f: [71, 5], q: -20, F: { u: 4, l: -96 } }), d: 0.9 },
+
+  // ---- Khởi động ----
+  arm_circle: { n: "Xoay vai", en: "arm circles warm up", g: "warm", mu: ["delt"], u: "s", how: ["Đứng thẳng, hai tay thả lỏng.", "Vung tay vòng tròn từ nhỏ tới lớn, nửa thời gian đầu xoay tới trước.", "Nửa thời gian sau xoay ngược lại."], err: "Xoay giật mạnh.", F: (t) => st({ a: { u: -90 - 360 * t, l: -90 - 360 * t }, A: { u: -84 - 360 * t, l: -84 - 360 * t } }), d: 2.4 },
+  hip_circle: { n: "Xoay hông", en: "hip circles warm up", g: "warm", mu: ["glute"], u: "s", how: ["Chân rộng bằng vai, hai tay chống hông.", "Xoay hông thành vòng tròn lớn.", "Nửa thời gian sau xoay ngược chiều."], err: "Xoay bằng vai thay vì hông.", A: { h: [64, 46], t: 82, a: [68, 52], f: [72, 3], F: [67, 3] }, B: { h: [75, 46], t: 98, a: [77, 51], f: [72, 3], F: [67, 3] }, d: 2.2 },
+  catcow: { n: "Cong và võng lưng", en: "cat cow stretch", g: "warm", mu: ["core", "back"], u: "s", how: ["Quỳ bốn điểm, tay dưới vai, gối dưới hông.", "Hít vào, võng nhẹ lưng và nhìn ra trước.", "Thở ra, cong lưng lên như con mèo và cúi đầu."], err: "Ngửa cổ quá mạnh.", A: { ...FOUR, c: -5, n: 30 }, B: { ...FOUR, c: 8, n: -52 }, d: 4 },
+  leg_swing: { n: "Vung chân", en: "leg swings warm up", g: "warm", mu: ["ham", "quad"], u: "s", side: 1, how: ["Vịn tường, đứng vững trên một chân.", "Vung chân kia ra trước rồi ra sau, biên độ tăng dần.", "Thân giữ thẳng."], err: "Vung quá mạnh ngay từ đầu.", A: st({ a: DOWN, A: [96, 66], f: { u: -48, l: -52 }, F: [70, 3], q: 30, Q: 0 }), B: st({ a: DOWN, A: [96, 66], f: { u: -122, l: -132 }, F: [70, 3], q: -50, Q: 0 }), P: { wall: 99 }, d: 2 },
+
+  // ---- Giãn cơ: giữ yên, chỉ tới mức căng nhẹ ----
+  st_ham: { n: "Giãn đùi sau", en: "seated hamstring stretch", g: "cool", mu: ["ham"], u: "s", how: ["Ngồi duỗi hai chân, lưng thẳng.", "Gập từ hông, với tay về phía mũi chân tới khi căng nhẹ.", "Giữ yên, thở chậm."], err: "Nhún lên nhún xuống.", A: { h: [54, 8], t: 44, c: 3, a: [95, 15], f: [97, 6], q: 92 } },
+  st_quad: { n: "Giãn đùi trước", en: "standing quad stretch", g: "cool", mu: ["quad"], j: ["knee"], u: "s", side: 1, how: ["Vịn tường, đứng trên một chân.", "Nắm cổ chân kia kéo gót về phía mông, hai gối sát nhau.", "Giữ yên rồi đổi bên."], err: "Ưỡn lưng dưới.", A: st({ a: { u: -118, l: -96 }, A: [96, 66], f: { u: -96, l: 116 }, F: [70, 3], q: 190, Q: 0 }), P: { wall: 99 } },
+  st_hip: { n: "Giãn cơ gập hông", en: "half kneeling hip flexor stretch", g: "cool", mu: ["quad"], j: ["knee"], u: "s", side: 1, how: ["Quỳ một gối, chân kia đặt trước, gối vuông góc.", "Siết mông bên gối quỳ và đẩy nhẹ hông ra trước.", "Giữ yên rồi đổi bên."], err: "Ưỡn lưng thay vì đẩy hông.", A: { h: [68, 22], t: 92, a: [80, 29], f: [90, 3], F: [34, 5], Q: 180 } },
+  st_chest: { n: "Giãn ngực", en: "doorway chest stretch", g: "cool", mu: ["chest", "delt"], j: ["shoulder"], u: "s", side: 1, how: ["Đặt cẳng tay lên khung cửa hoặc tường, khuỷu ngang vai.", "Bước nhẹ lên trước tới khi ngực căng nhẹ.", "Giữ yên rồi đổi bên."], err: "Đưa khuỷu cao hơn vai khi vai đang đau.", A: st({ h: [76, 46], t: 86, a: { u: 184, l: 96 }, A: DOWN, f: [88, 3], F: [66, 4], Q: -20 }), P: { wall: 60 } },
+  st_child: { n: "Tư thế em bé", en: "child's pose", g: "cool", mu: ["back"], j: ["knee"], u: "s", how: ["Quỳ gối, ngồi mông lên gót.", "Gập người tới trước, duỗi hai tay, trán chạm sàn.", "Thở chậm, để lưng thả lỏng."], err: "Gồng vai lên sát tai.", A: { h: [52, 17], t: -10, c: 5, n: 2, a: { u: -14, l: -6 }, f: [46, 4], q: 180 } },
+  st_calf: { n: "Giãn bắp chân", en: "standing calf stretch wall", g: "cool", mu: ["calf"], u: "s", side: 1, how: ["Chống tay vào tường, một chân bước ra sau.", "Chân sau thẳng, gót chạm sàn, dồn người tới trước.", "Giữ yên rồi đổi bên."], err: "Nhấc gót chân sau.", A: { h: [74, 42], t: 72, a: [112, 72], f: [48, 7], F: [88, 3], q: 0 }, P: { wall: 114 } },
+};
+for (const [id, x] of Object.entries(EX)) { x.id = id; x.need ||= []; x.j ||= []; x.P ||= {}; x.tp ||= 3.5; x.lv ||= 1; }
+
+// Các bậc từ dễ tới khó của từng kiểu động tác, tách theo dụng cụ.
+export const LADDER = {
+  push: { gym: ["gym_chest", "bb_bench"], db: ["db_floor"], bw: ["push_wall", "push_inc", "push_knee", "push_up", "push_dec"] },
+  pushv: { gym: ["gym_ohp"], db: ["db_press"], bw: ["pike"] },
+  pull: { gym: ["gym_row"], db: ["db_row"], band: ["band_row"], bw: ["prone_pull", "prone_ytw"] },
+  pullv: { gym: ["gym_pulldown"], bar: ["hang", "pull_neg", "chin", "pull_up"], band: ["band_down"] },
+  squat: { gym: ["gym_legpress", "bb_squat"], db: ["goblet"], bw: ["sit_stand", "squat", "squat_slow"] },
+  lunge: { db: ["db_split"], bw: ["step_up", "split", "lunge_rev", "bulgarian"] },
+  hinge: { gym: ["gym_legcurl", "bb_rdl"], db: ["db_rdl"], bw: ["hinge_bw", "hinge_sl"] },
+  glute: { bw: ["bridge", "thrust", "bridge_sl"] },
+  calf: { bw: ["calf"] },
+  bi: { db: ["db_curl"], band: ["band_curl"] },
+  tri: { bw: ["chair_dip"] },
+  delt: { db: ["db_lateral"], band: ["band_apart"] },
+  plank: { bw: ["plank_knee", "plank", "plank_tap", "climber"] },
+  flex: { bw: ["crunch", "rev_crunch", "leg_raise", "bicycle", "knee_hang"] },
+  side: { bw: ["side_knee", "side_plank", "twist"] },
+  bug: { bw: ["deadbug"] },
+  bird: { bw: ["birddog"] },
+};

@@ -120,6 +120,6 @@ if part("kiem"):
         for _ in range(60):
             p.wait_for_timeout(500)
             if p.locator("text=Xong.").count(): break
-        x = p.inner_text("main"); t(f"trang tự kiểm tra đạt hết ở bề rộng {w}", "lỗi 0" in x and "18 hộp thoại hiện đủ" in x and len(rows(p, "courses")) == 0, x[-900:]); c.close()
+        x = p.inner_text("main"); t(f"trang tự kiểm tra đạt hết ở bề rộng {w}", "lỗi 0" in x and "21 hộp thoại hiện đủ" in x and len(rows(p, "courses")) == 0, x[-900:]); c.close()
 br.close(); pw.stop(); srv.shutdown()
 print(f"ĐẠT {ok}, SAI {len(bad)}", bad); print("Lỗi console:", [e for e in errs if "favicon" not in e][:8])

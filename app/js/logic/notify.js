@@ -4,6 +4,7 @@ import { addDays, toMin, diffDays, dm, hm, cut, leftText, thi } from "../util.js
 export const NOTI = {
   class: { label: "Sắp đến giờ học", lead: [30], unit: "phút" },
   study: { label: "Sắp đến giờ tự học", lead: [10], unit: "phút" },
+  fit: { label: "Sắp đến giờ tập thể dục", lead: [30], unit: "phút" },
   deadline: { label: "Deadline sắp hết hạn", lead: [4320, 1440, 180], unit: "phút" },
   overdue: { label: "Bài tập chưa hoàn thành" },
   exam: { label: "Lịch thi sắp tới", lead: [10080, 4320, 1440], unit: "phút" },
@@ -13,9 +14,9 @@ export const NOTI = {
   conflict: { label: "Lịch bị trùng" },
   risk: { label: "Nguy cơ không kịp kế hoạch" },
 };
-export const LEADS = { class: [[10, "10 phút"], [15, "15 phút"], [30, "30 phút"], [60, "1 giờ"], [120, "2 giờ"]], study: [[5, "5 phút"], [10, "10 phút"], [15, "15 phút"], [30, "30 phút"]], deadline: [[60, "1 giờ"], [180, "3 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "7 ngày"]], exam: [[180, "3 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "7 ngày"], [20160, "14 ngày"]] };
+export const LEADS = { class: [[10, "10 phút"], [15, "15 phút"], [30, "30 phút"], [60, "1 giờ"], [120, "2 giờ"]], study: [[5, "5 phút"], [10, "10 phút"], [15, "15 phút"], [30, "30 phút"]], fit: [[10, "10 phút"], [30, "30 phút"], [60, "1 giờ"], [120, "2 giờ"]], deadline: [[60, "1 giờ"], [180, "3 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "7 ngày"]], exam: [[180, "3 giờ"], [1440, "1 ngày"], [4320, "3 ngày"], [10080, "7 ngày"], [20160, "14 ngày"]] };
 
-export const defaultNoti = () => ({ on: Object.fromEntries(Object.keys(NOTI).map((k) => [k, true])), lead: { class: [30], study: [10], deadline: [4320, 1440, 180], exam: [10080, 4320, 1440] } });
+export const defaultNoti = () => ({ on: Object.fromEntries(Object.keys(NOTI).map((k) => [k, true])), lead: { class: [30], study: [10], fit: [30], deadline: [4320, 1440, 180], exam: [10080, 4320, 1440] } });
 
 // Trả về các thông báo ĐANG đến hạn hiển thị tại thời điểm (t, m). Khóa cố định để không lặp.
 export function dueNotis(x, cfg, t, m) {
@@ -26,6 +27,9 @@ export function dueNotis(x, cfg, t, m) {
   }
   if (on("study")) for (const s of x.sessions) if (s.status === "planned" && s.date === t) for (const l of cfg.lead.study || []) {
     const left = s.start - m; if (left <= l && left > -5) out.push({ key: `study:${s.id}:${s.date}:${s.start}:${l}`, type: "study", title: `Đến giờ tự học ${hm(s.start)}`, body: x.titleOf(s), to: `session-${s.id}` });
+  }
+  if (on("fit")) for (const o of x.occs) if (o.kind === "fit" && o.date === t && !x.fitDone?.(o.ev.fit)) for (const l of cfg.lead.fit || []) {
+    const left = o.start - m; if (left <= l && left > -5) out.push({ key: `fit:${o.key}:${o.date}:${o.start}:${l}`, type: "fit", title: `${o.title} lúc ${hm(o.start)}`, body: `Khoảng ${o.end - o.start} phút`, to: "fit" });
   }
   if (on("deadline")) for (const k of x.tasks) if (k.status !== "done" && k.due) {
     const left = abs(k.due, toMin(k.dueTime || "23:59"));

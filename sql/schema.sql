@@ -830,7 +830,80 @@ create table journal_entries (
   next_step   text not null default ''
 );
 
+-- Thể dục: thông số để xếp bài, số đo cơ thể, nhật ký tập. Lịch tập do app tính lại từ các bảng này nên không lưu sẵn buổi nào.
+-- Đây là dữ liệu sức khỏe: agent AI không được đọc ba bảng đầu (xem mục 13).
+create table fitness_profiles (
+  user_id      uuid primary key references users on delete cascade,
+  sex          text not null check (sex in ('m', 'f')),
+  birth_year   smallint not null check (birth_year between 1900 and 2100),
+  height_cm    numeric(4,1) not null check (height_cm between 120 and 220),
+  goal         text not null check (goal in ('fat', 'muscle', 'fit')),
+  level        smallint not null default 1 check (level between 1 and 3),
+  gear         text[] not null default '{}' check (gear <@ array['chair', 'step', 'band', 'db', 'bar', 'gym']),
+  dumbbell_max numeric(4,1) check (dumbbell_max > 0),
+  cardio       text[] not null default '{walk}' check (cardinality(cardio) > 0 and cardio <@ array['walk', 'jog', 'bike', 'rope', 'home']),
+  days         smallint[] not null check (cardinality(days) between 1 and 6 and days <@ array[1, 2, 3, 4, 5, 6, 7]::smallint[]), -- luôn chừa một ngày nghỉ
+  start_at     time not null,
+  day_starts   jsonb not null default '{}',                -- giờ riêng của từng thứ
+  minutes      smallint not null check (minutes between 20 and 120),
+  sore_joints  text[] not null default '{}',
+  risks        text[] not null default '{}',               -- điều đã tích ở phần sàng lọc
+  is_cleared   boolean not null default false,             -- bác sĩ đã đồng ý cho tập
+  tests        jsonb not null default '{}',                -- số lần chống đẩy, giây plank... lúc đầu
+  tested_on    date,
+  swaps        jsonb not null default '{}',                -- bài tự đổi cho từng kiểu động tác
+  banned       text[] not null default '{}',
+  starts_on    date not null,
+  is_paused    boolean not null default false,
+  updated_at   timestamptz not null default now()
+);
+create table body_metrics (
+  user_id      uuid not null references users on delete cascade,
+  measured_on  date not null,
+  weight_kg    numeric(5,2) check (weight_kg between 30 and 250),
+  waist_cm     numeric(4,1) check (waist_cm between 40 and 200),
+  primary key (user_id, measured_on),
+  check (weight_kg is not null or waist_cm is not null)
+);
+create table workout_changes (                              -- buổi được dời hoặc cho nghỉ, theo ngày gốc trong lịch tuần
+  user_id      uuid not null references users on delete cascade,
+  planned_for  date not null,
+  moved_to     date,
+  moved_at     time,
+  primary key (user_id, planned_for),
+  check ((moved_to is null) = (moved_at is null))           -- cả hai null là nghỉ buổi đó
+);
+create table workouts (
+  id           uuid primary key default gen_random_uuid(),
+  user_id      uuid not null references users on delete cascade,
+  planned_for  date,                                        -- null: buổi vận động ngoài lịch
+  on_date      date not null,
+  name         text not null check (length(trim(name)) > 0),
+  kind         text not null check (kind in ('full', 'upper', 'lower', 'cardio', 'light', 'own')),
+  minutes      smallint not null check (minutes between 1 and 600),
+  effort       smallint not null check (effort between 1 and 4), -- dễ, vừa, nặng, quá sức
+  cardio_min   smallint not null default 0 check (cardio_min >= 0), -- phút quy về mức vừa, mức mạnh tính gấp đôi
+  note         text not null default '',
+  created_at   timestamptz not null default now(),
+  unique (user_id, id),
+  unique (user_id, planned_for)
+);
+create index on workouts (user_id, on_date);
+create table workout_sets (
+  user_id      uuid not null references users on delete cascade,
+  workout_id   uuid not null,
+  exercise     text not null,                               -- mã bài trong kho bài của app
+  set_no       smallint not null check (set_no between 1 and 10),
+  slot         text not null,
+  goal         smallint not null check (goal > 0),
+  done         smallint not null check (done >= 0),         -- số lần, hoặc số giây với bài giữ
+  weight_kg    numeric(5,2) check (weight_kg > 0),
+  primary key (user_id, workout_id, exercise, set_no),
+  foreign key (user_id, workout_id) references workouts (user_id, id) on delete cascade
+);
+
 -- ============ 10. Cập nhật thời gian sửa ============
+create trigger t_fitness   before update on fitness_profiles for each row execute function touch_updated_at();
 create trigger t_profiles  before update on profiles  for each row execute function touch_updated_at();
 create trigger t_documents before update on documents for each row execute function touch_updated_at();
 create trigger t_curricula before update on curricula for each row execute function touch_updated_at();
@@ -881,6 +954,7 @@ grant usage on all sequences in schema public to slos_app, slos_agent;
 revoke update, delete on ai_decisions from slos_app;                      -- nhật ký chỉ được thêm
 grant select on all tables in schema public to slos_agent;
 revoke select on users, push_subscriptions, connected_accounts from slos_agent;  -- agent không thấy email, mật khẩu, khóa đẩy, khóa Google
+revoke select on fitness_profiles, body_metrics, workout_changes from slos_agent; -- và không thấy số đo cơ thể, bệnh đã khai
 grant insert on ai_proposals, ai_decisions, ai_memory, chat_messages to slos_agent;
 
 do $$ declare t text; begin
