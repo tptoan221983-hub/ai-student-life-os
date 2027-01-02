@@ -1,10 +1,10 @@
 // Mảnh giao diện gắn với nghiệp vụ, dùng lại ở nhiều trang.
 import { html, Icon, Chip, cx, go, openModal, Btn, Input, Select, Form, useForm, useState, toast, fail, Check, Area } from "./ui.js";
-import { course, tone, titleOf, scriptOf, session, setSession, docInfo, courses, courseOpts, courseOver, lateFor, midOf, TASK, STATUS, put, del, list, setTopic, logStudy, dropLog, progress, profile, maps, sessions, semester, semesters, saveProfile, examList, proposeReview, moveSessions, dropSessions, scheme, settings, chapters, agenda, spare, detailOf, workSessions, sortSems, longTerm, midInfo, saveMid } from "./data.js";
+import { course, tone, titleOf, scriptOf, session, setSession, docInfo, courses, courseOpts, courseOver, lateFor, midOf, TASK, STATUS, put, del, list, setTopic, logStudy, logs, dropLog, progress, profile, maps, sessions, semester, semesters, saveProfile, examList, proposeReview, moveSessions, dropSessions, scheme, settings, chapters, agenda, spare, detailOf, workSessions, sortSems, longTerm, midInfo, saveMid } from "./data.js";
 import { BusyDialog } from "./flex.js";
 import { logDecision } from "./agents.js";
 import { get, mutate, patch, fresh, store } from "./store.js";
-import { hm, dayName, relDay, leftText, toMin, today, nowMin, uid, parseNum, vn, num, diffDays, cut, dm, dmy, clamp } from "./util.js";
+import { hm, dayName, relDay, leftText, toMin, today, nowMin, uid, parseNum, vn, num, diffDays, cut, dm, dmy, clamp, dur } from "./util.js";
 import { ask } from "./ui.js";
 import { LEVELS, TASK_EST, workLeft, scopeOf } from "./logic/planner.js";
 
@@ -22,17 +22,20 @@ export function Script({ s, live }) {
 export const SesCard = ({ s, showDate, full }) => { const c = course(s.courseId), no = spare(s), st = no ? `Không cần nữa: ${no}` : s.status === "missed" || (s.status === "planned" && (s.date < today() || (s.date === today() && s.end < nowMin()))) ? "Bỏ lỡ" : "", d = full && detailOf(s); return html`<a class=${cx("sc", `t-${c ? tone(c) : "gray"}`, (s.status === "done" || no) && "done")} href=${`#session-${s.id}`}><span class="row sp g4"><span class="num" style="white-space:nowrap">${showDate ? relDay(s.date) + " " : ""}${hm(s.start)}–${hm(s.end)}</span>${s.status === "done" && html`<${Icon} n="check" c="s" /><span class="sr">Đã xong</span>`}</span><b>${titleOf(s)}</b><span>${c?.name || "Việc riêng"}</span>${d && html`<span class="xs">${d}</span>`}${st && html`<span class="b">${st}</span>`}</a>`; };
 
 const doing = new Set();
-export async function finishSession(s, opt) { if (doing.has(s.id) || session(s.id)?.status === "done") return; doing.add(s.id); try { await finish(s, opt); } finally { doing.delete(s.id); } }
-async function finish(s, { minutes, quiet } = {}) {
+// hold: nơi gọi tự báo và tự hỏi tiếp, không hiện gì ở đây. Trả về { undo, last }, last là việc vừa hết buổi đã xếp.
+export async function finishSession(s, opt) { if (doing.has(s.id) || session(s.id)?.status === "done") return null; doing.add(s.id); try { return await finish(s, opt); } finally { doing.delete(s.id); } }
+async function finish(s, { minutes, quiet, hold } = {}) {
   await setSession(s.id, { status: "done", doneAt: Date.now(), actual: minutes ?? s.end - s.start }); const back = [];
   const mt = maps().topics, last = (id) => !sessions().some((x) => x.id !== s.id && x.status === "planned" && x.kind === "learn" && x.topicIds?.includes(id));
   if (s.kind === "learn") for (const id of s.topicIds) { const h = mt.get(id)?.h; if (!h) continue; const o = progress(h.courseId).t?.[id] || {}; await setTopic(h.courseId, id, (p) => ({ ...p, st: last(id) ? 2 : Math.max(1, p.st || 0), m: p.m ?? 60, last: today() })); back.push(() => setTopic(h.courseId, id, ({ st: _s, m: _m, last: _l, ...p }) => ({ ...p, ...(o.st != null ? { st: o.st } : {}), ...(o.m != null ? { m: o.m } : {}), ...(o.last ? { last: o.last } : {}) }))); }
   // Buổi làm bài: trừ vào giờ còn lại của việc, để lần lập lại kế hoạch sau không xếp lại từ đầu.
   const k = s.kind === "task" && get("tasks", s.taskId), min = minutes ?? s.end - s.start;
   if (k) { await mutate("tasks", k.id, (d) => (d ? { ...d, spent: (d.spent || 0) + min, status: d.status === "todo" ? "doing" : d.status } : undefined)); back.push(() => mutate("tasks", k.id, (d) => (d ? { ...d, spent: Math.max(0, (d.spent || 0) - min), status: d.status === "doing" ? k.status : d.status } : undefined))); }
-  if (minutes == null) { const lid = uid(); logStudy({ id: lid, min: s.end - s.start, courseId: s.courseId, sessionId: s.id, topicId: s.topicIds?.[0] || null, kind: "manual" }); back.push(() => dropLog(lid)); }
-  if (!quiet) toast("Đã ghi nhận buổi học", { action: "Hoàn tác", run: () => { setSession(s.id, { status: "planned", doneAt: null, actual: null }); back.forEach((f) => f()); } });
-  if (k && k.status !== "done" && !sessions().some((x) => x.id !== s.id && x.taskId === k.id && ["planned", "waiting"].includes(x.status))) askDone(k.id);
+  // Phần đồng hồ đã ghi cho chính buổi này thì không cộng lần nữa.
+  const more = min - logs().filter((l) => l.sessionId === s.id).reduce((a, l) => a + l.min, 0); if ((minutes == null || hold) && more > 0) { const lid = uid(), w = logStudy({ id: lid, min: more, courseId: s.courseId, sessionId: s.id, topicId: s.topicIds?.[0] || null, kind: "manual" }); back.push(() => dropLog(lid)); if (hold) await w; }
+  const undo = () => Promise.all([setSession(s.id, { status: s.status === "done" ? "planned" : s.status, doneAt: null, actual: null }), ...back.map((f) => f())]), ended = k && k.status !== "done" && !sessions().some((x) => x.id !== s.id && x.taskId === k.id && ["planned", "waiting"].includes(x.status)) ? k.id : null;
+  if (!quiet && !hold) toast("Đã ghi nhận buổi học", { action: "Hoàn tác", run: undo }); if (ended && !hold) askDone(ended);
+  return { undo, last: ended };
 }
 // Buổi cuối cùng đã xếp cho một việc: hỏi việc xong hẳn chưa, chưa thì đề nghị xếp thêm giờ.
 async function askDone(id) {
@@ -75,6 +78,7 @@ async function askFinal(d) {
   const c = d.type === "final" && d.due && d.status !== "done" ? course(d.courseId) : null; if (!c || c.examDate === d.due) return;
   if (await ask({ title: "Đặt làm ngày thi cuối kỳ của môn?", body: `${c.name} ${c.examDate ? `đang ghi ngày thi ${dm(c.examDate)}` : "chưa có ngày thi"}. Kế hoạch ôn thi tính lùi từ ngày thi của môn, không tính từ danh sách việc.`, ok: `Đặt ngày thi ${dm(d.due)}`, no: "Để nguyên" })) { await patch("courses", c.id, { examDate: d.due, ...(d.dueTime && d.dueTime !== "23:59" ? { examTime: d.dueTime } : {}) }); toast("Đã lưu ngày thi của môn", { action: "Hoàn tác", run: () => patch("courses", c.id, { examDate: c.examDate || "", examTime: c.examTime || "" }) }); }
 }
+export const ringText = (m) => (m ? `Trước ${m % 1440 ? dur(m) : `${m / 1440} ngày`}` : "Đúng giờ hạn");
 export function TaskForm({ close, task = {}, draft }) {
   const [f, up, b] = useForm({ title: "", desc: "", type: "hw", courseId: "", due: "", dueTime: "23:59", pri: 2, status: "todo", est: TASK_EST[draft?.type] ?? 90, docs: [], members: [], projectId: "", ...task, ...(draft || {}) });
   const [err, setErr] = useState({}), docs = list("documents").filter((d) => !f.courseId || d.courseId === f.courseId), group = ["group", "big", "report", "talk"].includes(f.type), pr = list("projects"), test = ["quiz", "midterm", "final"].includes(f.type), ofMid = f.type === "midterm" && chapters(f.courseId).some((h) => h.topics.length);
@@ -85,6 +89,7 @@ export function TaskForm({ close, task = {}, draft }) {
     <${Input} label="Hạn nộp" type="date" ...${b("due")} err=${err.due} hint=${f.due ? "" : "Để trống nếu chưa có hạn chính thức."} /><${Input} label="Giờ" type="time" ...${b("dueTime")} />
     <${Select} label="Ưu tiên" ...${b("pri")} options=${[[3, "Cao"], [2, "Vừa"], [1, "Thấp"]]} /><${Select} label="Trạng thái" ...${b("status")} options=${Object.entries(STATUS)} />
     ${ofMid ? "" : html`<${Input} label=${test ? "Thời gian ôn (phút)" : "Ước lượng (phút)"} type="number" min="0" step="15" ...${b("est")} hint=${test ? "Kế hoạch xếp đủ số phút này trước ngày thi." : "Dùng để xếp giờ làm vào kế hoạch."} />`}${pr.length > 0 && html`<${Select} label="Dự án nhóm" ...${b("projectId")} options=${[["", "Không"], ...pr.map((p) => [p.id, p.name])]} />`}</div>
+    ${f.due && html`<${Select} label="Nhắc riêng" value=${f.ring ?? ""} onChange=${(v) => up("ring", v === "" ? null : +v)} options=${[["", "Theo cài đặt thông báo chung"], ...[...new Set([0, 10, 30, 60, 120, 1440, ...(f.ring != null ? [+f.ring] : [])])].sort((x, y) => x - y).map((m) => [m, ringText(m)])]} />`}
     ${ofMid && html`<${ExamScope} cid=${f.courseId} value=${f.chapterIds || []} onChange=${(v) => up("chapterIds", v)} />`}<${Area} label="Mô tả" ...${b("desc")} />
     ${group && html`<${Input} label="Thành viên phụ trách" value=${(f.members || []).join(", ")} onInput=${(v) => up("members", v.split(",").map((x) => x.trimStart()))} hint="Ngăn cách bằng dấu phẩy, ví dụ: Lan làm slide, Minh làm số liệu." />`}
     ${docs.length > 0 && html`<div class="field"><span class="lab">Tài liệu đính kèm</span><div class="stack g4" style="max-height:150px;overflow:auto">${docs.slice(0, 40).map((d) => html`<${Check} checked=${f.docs.includes(d.id)} onChange=${(v) => up("docs", v ? [...f.docs, d.id] : f.docs.filter((x) => x !== d.id))}>${d.name}<//>`)}</div></div>`}

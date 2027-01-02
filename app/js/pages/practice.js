@@ -18,14 +18,16 @@ export async function buildExam({ c, topicIds, n, types, level, minutes, title, 
   await put("exams", { id, courseId: c.id, title, topicIds, types, level, minutes, n: r.items.length, doc: r.items.filter((q) => q.from === "doc").length, kind, at: Date.now() });
   return { id, short: r.short, err: r.err };
 }
+// Câu đã ra trong hai đề gần nhất của môn, để đề mới không hỏi lại.
+export async function asked(cid) { const old = list("exams").filter((e) => e.courseId === cid).sort(by((e) => -e.at)).slice(0, 2); return (await Promise.all(old.map((e) => load("questions", e.id).catch(() => null)))).flatMap((q) => q?.items.map((x) => x.q) || []); }
+export function examTitle(c, ids) { const hs = chapters(c.id), n = hs.reduce((s, h) => s + h.topics.length, 0); return cut(ids.length === n ? `Đề tổng hợp ${c.name}` : ids.length === 1 ? maps().topics.get(ids[0]).t.title : `Chương ${hs.filter((h) => h.topics.some((t) => ids.includes(t.id))).map((h) => h.no).join(", ")}`, 90); }
 export function Config({ close, preset = {} }) {
   const [cid, setCid] = useState(preset.courseId || courses()[0]?.id || ""), c = course(cid), hs = chapters(cid), [sel, setSel] = useState(new Set(preset.topicIds || [])), [types, setTypes] = useState(preset.types || ["mcq"]), [n, setN] = useState(preset.n || 10), [lv, setLv] = useState(preset.level || 2), [mins, setMins] = useState(preset.minutes ?? 15), [doc, setDoc] = useState(true), [st, setSt] = useState(null), [err, setErr] = useState(""), ctl = useRef();
   useEffect(() => () => ctl.current?.abort(), []);
   const all = hs.flatMap((h) => h.topics.map((t) => t.id)), pick = sel.size ? all.filter((t) => sel.has(t)) : all, tog = (ids, v) => { const x = new Set(sel); ids.forEach((i) => (v ? x.add(i) : x.delete(i))); setSel(x); };
   const run = async () => {
     setErr(""); setSt({ t: "Chuẩn bị", p: 0 }); ctl.current = new AbortController();
-    try { const old = list("exams").filter((e) => e.courseId === cid).sort(by((e) => -e.at)).slice(0, 2), av = preset.avoid || (await Promise.all(old.map((e) => load("questions", e.id).catch(() => null)))).flatMap((q) => q?.items.map((x) => x.q) || []);
-      const chs = hs.filter((h) => h.topics.some((t) => pick.includes(t.id))), title = preset.title || (pick.length === all.length ? `Đề tổng hợp ${c.name}` : pick.length === 1 ? maps().topics.get(pick[0]).t.title : `Chương ${chs.map((h) => h.no).join(", ")}`);
+    try { const av = preset.avoid || (await asked(cid)), title = preset.title || examTitle(c, pick);
       const r = await buildExam({ c, topicIds: pick, n: clamp(+n || 10, 1, 40), types, level: +lv, minutes: Math.max(0, +mins || 0), title: cut(title, 90), avoid: av, fromDoc: doc, kind: preset.kind, onStep: (t, p) => setSt({ t, p }), signal: ctl.current.signal });
       close(r.id); if (r.short) toast(`Tạo được ${n - r.short}/${n} câu${r.err ? ". " + aiError(r.err) : ""}`, { err: true }); go(`exam-${r.id}`);
     } catch (e) { setErr(aiError(e)); setSt(null); }

@@ -24,9 +24,9 @@ export function Readout({ b, waist, cm }) {
 const bad = (v, [a, b], what, must) => { const x = parseNum(v); return (v ?? "") === "" ? (must ? `Nhập ${what}.` : "") : x == null ? `${what[0].toUpperCase() + what.slice(1)} phải là số.` : x < a || x > b ? `Từ ${a} đến ${b}.` : ""; };
 // Ngày gần nhất của một thứ trong tuần, tính từ hôm nay.
 const nextDay = (d, t = today()) => addDays(t, (d - dow(t) + 7) % 7);
-const inTheWay = (date, a, b, kinds) => occs(date, date).filter((o) => !["fit", "busyflex"].includes(o.kind) && !o.ev?.noTime && o.start < b && a < o.end).concat(kinds ? active().filter((s) => s.date === date && s.status === "planned" && s.start < b && a < s.end).map((s) => ({ ...s, title: titleOf(s) })) : []);
+export const inTheWay = (date, a, b, kinds) => occs(date, date).filter((o) => !["fit", "busyflex"].includes(o.kind) && !o.ev?.noTime && o.start < b && a < o.end).concat(kinds ? active().filter((s) => s.date === date && s.status === "planned" && s.start < b && a < s.end).map((s) => ({ ...s, title: titleOf(s) })) : []);
 // Giờ trống gần giờ muốn tập nhất, từ 5:30 đến 22:30, cùng trống trong mọi ngày đã cho. Ưu tiên giờ không đụng cả buổi tự học.
-function freeNear(dates, want, len) {
+export function freeNear(dates, want, len) {
   for (const soft of [true, false]) { let best = null; for (let a = 330; a + len <= 1350; a += 15) { if (best != null && Math.abs(a - want) >= Math.abs(best - want)) continue; if (dates.every((d) => !(d === today() && a < nowMin()) && !inTheWay(d, a, a + len, soft).length)) best = a; } if (best != null) return best; }
   return null;
 }
@@ -97,7 +97,7 @@ export const fresh = (moves) => Object.fromEntries(Object.entries(moves).filter(
 export function MoveFit({ close, orig }) {
   const t = today(), c = fitNow(), s = fitOn(orig), mv = c.cfg.moves?.[orig], usual = fitStart(c.cfg, orig), len = Math.ceil(s.min / 5) * 5;
   const spots = useMemo(() => [0, 1, 2, 3].map((k) => addDays(t, k)).map((d) => [d, freeNear([d], toMin(usual), len)]).filter(([d, a]) => a != null && !(d === (mv?.date || orig) && a === toMin(mv?.start || usual)) && !occs(d, d).some((o) => o.kind === "fit" && o.ev.fit !== orig)), []);
-  const [f, up, b, set] = useForm({ date: mv?.date || (orig > t ? orig : t), start: mv?.start || usual }), a = toMin(f.start), hit = f.date ? inTheWay(f.date, a, a + len, true) : [], twin = f.date && occs(f.date, f.date).find((o) => o.kind === "fit" && o.ev.fit !== orig);
+  const [f, , b, set] = useForm({ date: mv?.date || (orig > t ? orig : t), start: mv?.start || usual }), a = toMin(f.start), hit = f.date ? inTheWay(f.date, a, a + len, true) : [], twin = f.date && occs(f.date, f.date).find((o) => o.kind === "fit" && o.ev.fit !== orig);
   const save = async () => { const was = { skip: c.cfg.skip || [], moves: c.cfg.moves || {} }, back = f.date === orig && f.start === usual; await saveFit((d) => { const m = { ...(d.moves || {}) }; delete m[orig]; return { skip: (d.skip || []).filter((x) => x !== orig), moves: back ? m : fresh({ ...m, [orig]: { date: f.date, start: f.start } }) }; }); close(true); toast(`Đã dời sang ${relDay(f.date).toLowerCase()} ${f.start}`, { action: "Hoàn tác", run: () => saveFit(was) }); };
   return html`<${Form} size="slim" title=${`Dời buổi ${s.name}`} close=${close} ok="Dời buổi" onOk=${save} disabled=${!f.date || a + len > 1439}>
     ${spots.length > 0 && html`<div class="field"><span class="lab">Giờ còn trống</span><div class="row wrap">${spots.map(([d, m]) => html`<button type="button" class="chip t-mint" style="min-height:36px" onClick=${() => set({ date: d, start: hm(m) })}>${relDay(d)} ${hm(m)}</button>`)}</div></div>`}

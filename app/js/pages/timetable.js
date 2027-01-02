@@ -92,7 +92,7 @@ function Month({ cur, show, pick }) {
 }
 const Agenda = ({ days, show }) => html`<div class="stack">${days.map((d) => { const x = agenda(d, d).filter((k) => show(k.kind)); return x.length ? html`<${Card} key=${d} title=${dayName(d)}><ul class="day-l">${x.map((k) => html`<li><time>${clock(k)}</time><button class="link" onClick=${() => openItem(k)}>${k.title}<br /><span class="sm mut">${[k.kind === "study" && course(k.courseId)?.name, roomText(k.kind, k.ev?.room), k.ev?.teacher].filter(Boolean).join(", ")}</span></button><${Chip} tone=${toneOf(k)}>${KINDS[k.kind].label}<//></li>`)}</ul><//>` : null; })}</div>`;
 
-function Import({ close }) {
+export function Import({ close }) {
   const [files, setFiles] = useState([]), [text, setText] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [rows, setRows] = useState(null), [note, setNote] = useState(""), [mk, setMk] = useState(true), [gm, setGm] = useState(false), ctl = useRef(), [saving, once] = useOnce();
   useEffect(() => { canConnect().then(setGm); }, []);
   const p = settings().periods, [per, setPer] = useState(p), sem = semester(), need = rows?.some((r) => !r.start && r.p1);

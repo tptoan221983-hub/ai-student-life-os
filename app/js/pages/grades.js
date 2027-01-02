@@ -57,8 +57,8 @@ function Goals({ sc, g }) {
     <div style="grid-column:1/-1"><${Btn} kind="pri" onClick=${async () => { const v = (x) => parseNum(x), bad = [v(f.targetGpa), v(f.targetGrad), v(f.bg)].some((x) => x != null && (x < 0 || x > 4)); if (bad) return toast("GPA hệ 4 nằm trong khoảng 0 đến 4.", { err: true }); if (v(f.bc) > 0 !== (v(f.bg) != null)) return toast("Kết quả trước khi dùng app cần cả số tín chỉ và GPA. Điền nốt, hoặc xóa cả hai ô.", { err: true }); await saveSettings({ targetGpa: v(f.targetGpa), targetGrad: v(f.targetGrad), gradCredits: v(f.gradCredits), base: v(f.bc) > 0 && v(f.bg) != null ? { credits: v(f.bc), gpa4: v(f.bg) } : null }); toast("Đã lưu mục tiêu"); }}>Lưu mục tiêu<//></div></div>`;
 }
 
-export default function Grades() {
-  const [tab, setTab] = useState("sheet"), [sid, setSid] = useState(null);
+export default function Grades({ args: [a] }) {
+  const [tab, setTab] = useState(["up", "now", "sim", "goal", "grad", "hist"].includes(a) ? a : "sheet"), [sid, setSid] = useState(null);
   if (!ready(...CORE)) return html`<${Page} title="Điểm và GPA"><${Loading} /><//>`;
   const sc = scheme(); if (!sc) return html`<${Page} title="Điểm và GPA"><${Card}><${Empty} title="Chọn quy chế điểm trước" action=${html`<${Btn} kind="pri" onClick=${() => openModal(SchemeForm)}>Chọn quy chế<//>`}>Cách quy đổi điểm chữ, làm tròn và điểm qua môn khác nhau giữa các trường, nên app không tự giả định.<//><//><//>`;
   const g = gpaNow(), s = semesters().find((x) => x.id === sid) || semester(), cs = list("courses").filter((c) => c.semesterId === s?.id && c.status !== "withdrawn").sort(by((c) => c.createdAt || 0)), gs = gpaOf(cs, sc), hist = semesters().map((x) => ({ x: x.name.replace(/học kỳ/i, "HK").replace(/, ?20/g, " ").slice(0, 14), y: gpaOf(list("courses").filter((c) => c.semesterId === x.id), sc).gpa4 })).filter((x) => x.y != null), dr = draggers(gs.items);

@@ -24,7 +24,8 @@ window.__ai = (t) => {
   if (t.includes("Xếp loại tài liệu")) return J({ cat: "slide", course: null });
   if (t.includes("Chép lại nguyên văn")) { const ps = [...t.matchAll(/là trang (\d+)/g)].map((m) => +m[1]); return J(ps.map((p) => ({ p, text: "Trang quét số " + p + ": Phản lực gối tựa của dầm đơn giản chịu tải phân bố đều." }))); }
   if (t.includes("Viết bài giảng")) return "## Vì sao cần học\nPhản lực là bước đầu. [[D1:2]]\n\n$$R=\\frac{ql}{2}$$\n\n**Bổ sung ngoài tài liệu:** ví dụ thực tế.\n\n<script>alert(1)</script><img src=x onerror=alert(1)>\n\n```svg\n<svg viewBox=\"0 0 640 360\"><rect width=\"640\" height=\"360\" fill=\"#fff\"/><line x1=\"60\" y1=\"180\" x2=\"580\" y2=\"180\" stroke=\"#333\" stroke-width=\"6\"/></svg>\n```\n";
-  if (t.includes("trợ lý học tập")) return /bận/.test(t.split("Sinh viên hỏi:").pop().split("user: ").pop()) ? 'Mình sẽ chuẩn bị lịch mới. <hanh_dong>{"type":"busy","text":"Ngày mai tôi bận từ 19h đến 21h"}</hanh_dong>' : "Hôm nay bạn có **2 buổi**.";
+  // Trợ lý: window.__lam(câu mới nhất, cả hội thoại) trả lời thay được, để thử từng tình huống.
+  if (t.includes("trợ lý điều khiển ứng dụng")) { const z = t.split("Hội thoại bắt đầu từ đây.").pop(), q = z.split("\nuser: ").pop().trim(); if (window.__lam) return window.__lam(q, z, t); return "Hôm nay bạn có **2 buổi**."; }
   if (t.includes("Analytics Agent")) return "### Nhận xét\n- Môn A chậm 2 buổi.";
   if (t.includes("Tutor Agent")) return "Bản chất là cân bằng lực. [[D1:2]] Công thức $R=ql/2$.";
   return "không rõ";

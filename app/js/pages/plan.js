@@ -1,10 +1,9 @@
 import { html, Card, Btn, Icon, IB, Chip, Seg, Empty, useState, useMemo, useEffect, useRef, openModal, cx, Loading, toast, fail, Dialog, Check, go, Md, Columns, Math_, When } from "../ui.js";
 import { ready, patch } from "../store.js";
 import { Page } from "../shell.js";
-import { CORE, sessions, courses, course, tone, chapters, progress, progOf, tasks, occs, settings, saveSettings, semester, applyPlan, plan, titleOf, scriptOf, week, stateText, risks, planRate, openTasks, D, drift, missed, spare, active, courseOver, goalScore, fixedSessions, workSessions, dropSessions, moveSessions, liveTasks, counted, mids, midOf, midScope } from "../data.js";
-import { today, nowMin, addDays, weekStart, range, dow, DOW, DOW_S, dm, hm, toMin, dayName, dur, diffDays, sum, relDay, parseNum, cut, clone, num, vn } from "../util.js";
-import { compare } from "../logic/drift.js";
-import { buildPlan, LEVELS, estimate } from "../logic/planner.js";
+import { CORE, sessions, courses, course, tone, chapters, progress, progOf, tasks, settings, saveSettings, applyPlan, plan, draftPlan, courseSet, lateWork, lateIds, titleOf, scriptOf, week, stateText, risks, planRate, openTasks, D, drift, missed, spare, courseOver, goalScore, workSessions, dropSessions, moveSessions, counted, mids, midOf, midScope } from "../data.js";
+import { today, addDays, weekStart, range, dow, DOW, DOW_S, dm, hm, toMin, dayName, dur, diffDays, sum, relDay, parseNum, cut, clone, num, vn } from "../util.js";
+import { LEVELS, estimate } from "../logic/planner.js";
 import { SesCard, Script, CourseChip, CourseForm, finishSession, ExamScope, chapText } from "../parts.js";
 import { BusyDialog, Waiting } from "../flex.js";
 import { analyze, aiError, logDecision } from "../agents.js";
@@ -27,15 +26,15 @@ export function Drift({ always }) {
   return html`<section class="banner blue drift" aria-label="Kế hoạch cần cập nhật"><${Icon} n="route" /><div class="grow stack g8"><div class="row sp"><b>Kế hoạch cần cập nhật</b>${!always && html`<${IB} sm icon="x" label="Để sau" onClick=${() => saveSettings({ driftSkip: sig })} />`}</div>${R.map(([t, x, b, run]) => html`<div class="row wrap sp" key=${t}><span class="grow"><b>${t}:</b> ${x}.</span><${Btn} sm onClick=${run}>${b}<//></div>`)}</div></section>`;
 }
 
-export function Wizard({ close, at = 0 }) {
-  const [step, setStep] = useState(at), [cfg, setCfg] = useState(clone(settings().plan)), [cs, setCs] = useState(() => Object.fromEntries(courses().map((c) => [c.id, { on: !courseOver(c), level: c.level || 3, difficulty: c.difficulty || 3, examDate: c.examDate || "", targetScore: c.targetScore ?? "" }]))), [busy, setBusy] = useState(false);
-  const od = openTasks().filter((k) => k.due && k.due >= addDays(today(), -14) && (k.due < today() || (k.due === today() && toMin(k.dueTime || "23:59") - nowMin() < 45)) && !["midterm", "final"].includes(k.type) && workSessions(k).length), [late, setLate] = useState(() => new Set(od.filter((k) => k.due >= addDays(today(), -7)).map((k) => k.id))), goal = goalScore(), had = !!settings().planId;
+// cfg0: thiết lập sinh viên vừa nhờ trợ lý đổi mà chưa lưu.
+export function Wizard({ close, at = 0, cfg0 }) {
+  const [step, setStep] = useState(at), [cfg, setCfg] = useState(clone(cfg0 || settings().plan)), [cs, setCs] = useState(courseSet), [busy, setBusy] = useState(false);
+  const od = lateWork(), [late, setLate] = useState(lateIds), goal = goalScore();
   const tests = mids().filter((e) => e.date > today()), [sc, setSc] = useState({}); // phạm vi thi vừa sửa trong khung này
   const all = courses(), gone = (c, d = cs[c.id]?.examDate) => courseOver({ ...c, examDate: d }), noTopic = all.filter((c) => cs[c.id]?.on && !gone(c) && !chapters(c.id).some((h) => h.topics.length));
   const due = tests.filter((e) => { const x = cs[e.courseId]; return x?.on && !gone(course(e.courseId)) && !(x.examDate && e.date >= x.examDate); }); // kỳ thi được tính vào kế hoạch này
   const setDay = (d, w) => setCfg({ ...cfg, avail: { ...cfg.avail, [d]: w }, maxDaily: { ...cfg.maxDaily, [d]: Math.min(cfg.maxDaily[d] || 0, sum(w, ([a, b]) => b - a)) || sum(w, ([a, b]) => b - a) } });
-  const p = useMemo(() => { if (step !== 2) return null; const t = today(), list = all.filter((c) => cs[c.id]?.on && !gone(c)).map((c) => ({ ...c, ...cs[c.id], level: +cs[c.id].level, difficulty: +cs[c.id].difficulty, targetScore: parseNum(cs[c.id].targetScore) ?? goal ?? undefined })), sem = semester()?.end; return buildPlan({ from: t, nowMin: nowMin(), cfg, courses: list, chapters: list.flatMap((c) => chapters(c.id)), progress: Object.fromEntries(list.map((c) => [c.id, progress(c.id)])), tasks: liveTasks().filter((k) => cs[k.courseId]?.on !== false || gone(course(k.courseId))), exams: tests.map((e) => ({ ...e, ch: sc[e.id] || e.ch })), occs: occs(t, addDays(t, 170)), semesterEnd: sem && diffDays(t, sem) > 3 ? sem : null, keep: fixedSessions(), late: od.filter((k) => late.has(k.id)).map((k) => k.id) }); }, [step]);
-  const cmp = useMemo(() => { if (!p || !had) return null; const t = today(), fx = new Set(fixedSessions().map((s) => s.id)); return compare([...active().filter((s) => !fx.has(s.id) && (s.status === "waiting" || (s.status === "planned" && s.date >= t))), ...missed(60)], p.sessions); }, [p]), was = new Map((cmp?.rows || []).map((r) => [r.s.id, r.was]));
+  const draft = useMemo(() => (step === 2 ? draftPlan({ cfg, cs, late, scope: sc }) : null), [step]), p = draft?.p, cmp = draft?.cmp, was = new Map((cmp?.rows || []).map((r) => [r.s.id, r.was]));
   const save = async () => { setBusy(true); try { await Promise.all(all.map((c) => { const x = cs[c.id]; return x && (x.level != c.level || x.difficulty != c.difficulty || x.examDate !== (c.examDate || "") || parseNum(x.targetScore) !== (c.targetScore ?? null)) ? patch("courses", c.id, { level: +x.level, difficulty: +x.difficulty, examDate: x.examDate, targetScore: parseNum(x.targetScore) }) : null; })); await Promise.all(tests.filter((e) => sc[e.id]).map((e) => patch(e.src, e.id, { chapterIds: sc[e.id] }))); await applyPlan(p, cfg); close(true); toast(`Đã áp dụng kế hoạch ${p.sessions.length} buổi`); go("plan"); } catch (e) { setBusy(false); fail(e, "Chưa lưu được kế hoạch"); } };
   const wkMin = sum([1, 2, 3, 4, 5, 6, 7], (d) => Math.min(cfg.maxDaily[d] || 0, sum(cfg.avail[d] || [], ([a, b]) => b - a)));
   const T = (d, i, k, v) => { const w = clone(cfg.avail[d] || []); w[i][k] = v; setCfg({ ...cfg, avail: { ...cfg.avail, [d]: w } }); };

@@ -25,7 +25,7 @@ create type progress_state  as enum ('new', 'learning', 'done');
 create type proposal_state  as enum ('pending', 'accepted', 'rejected', 'expired');
 create type attendance_kind as enum ('absent', 'late', 'excused');
 create type prereq_kind     as enum ('tq', 'ht', 'sh');                         -- tiên quyết, học trước, song hành
-create type agent_name      as enum ('academic', 'planner', 'tutor', 'exam', 'gpa', 'schedule', 'notify', 'analytics');
+create type agent_name      as enum ('academic', 'planner', 'tutor', 'exam', 'gpa', 'schedule', 'notify', 'analytics', 'assistant');
 
 -- Người dùng của phiên hiện tại. API gọi: set local app.user_id = '<uuid>' ở đầu mỗi giao dịch.
 create function app_user_id() returns uuid language sql stable
@@ -404,13 +404,15 @@ create table deadlines (
   minutes     int check (minutes between 10 and 600),
   room        text not null default '',
   is_official boolean not null default true,
+  remind_before int check (remind_before between 0 and 20160), -- nhắc riêng trước bao nhiêu phút, 0 là đúng giờ; null là theo cài đặt chung
   replaced_by uuid,                                        -- gia hạn tạo dòng mới, dòng cũ giữ lại
   created_at  timestamptz not null default now(),
   unique (user_id, id),
   foreign key (user_id, replaced_by) references deadlines (user_id, id) on delete set null (replaced_by),
   foreign key (user_id, task_id) references tasks (user_id, id) on delete cascade,
   foreign key (user_id, course_id) references courses (user_id, id) on delete cascade,
-  check (num_nonnulls(task_id, course_id) >= 1)
+  check (num_nonnulls(task_id, course_id) >= 1),
+  check (has_time or remind_before is null)                -- chưa có giờ thì không hẹn giờ nhắc được
 );
 create index on deadlines (user_id, due_at) where replaced_by is null;
 -- Phạm vi của kỳ thi trong học kỳ. Không có dòng nào: sinh viên chưa khai, kế hoạch chỉ được tạm tính và phải ghi rõ.
@@ -821,12 +823,17 @@ create table chat_messages (
   course_id   uuid,
   topic_id    uuid,
   role        text not null check (role in ('user', 'assistant')),
-  mode        text not null default 'explain',
+  mode        text not null default 'explain',             -- chế độ Tutor, hoặc 'assistant' cho trợ lý điều khiển app
   content     text not null,
   citations   jsonb not null default '[]',
+  commands    jsonb not null default '[]' check (jsonb_typeof(commands) = 'array'), -- lệnh trợ lý viết ra ở lượt này
+  results     jsonb not null default '[]' check (jsonb_typeof(results) = 'array'),  -- app đã làm được gì, chưa làm được gì
+  proposal_id uuid,                                        -- điều phải hỏi sinh viên trước khi làm
+  is_private  boolean not null default false,              -- có số liệu riêng (tiền, số đo, giấc ngủ): agent không đọc lại
   created_at  timestamptz not null default now(),
   foreign key (user_id, course_id) references courses (user_id, id) on delete cascade,
-  foreign key (user_id, topic_id)  references course_topics (user_id, id) on delete cascade
+  foreign key (user_id, topic_id)  references course_topics (user_id, id) on delete cascade,
+  foreign key (user_id, proposal_id) references ai_proposals (user_id, id) on delete set null (proposal_id)
 );
 create index on chat_messages (user_id, course_id, created_at);
 
@@ -997,7 +1004,8 @@ grant usage on all sequences in schema public to slos_app, slos_agent;
 revoke update, delete on ai_decisions from slos_app;                      -- nhật ký chỉ được thêm
 grant select on all tables in schema public to slos_agent;
 revoke select on users, push_subscriptions, connected_accounts from slos_agent;  -- agent không thấy email, mật khẩu, khóa đẩy, khóa Google
-revoke select on fitness_profiles, body_metrics, workout_changes from slos_agent; -- và không thấy số đo cơ thể, bệnh đã khai
+revoke select on fitness_profiles, body_metrics, workout_changes from slos_agent; -- không thấy số đo cơ thể, bệnh đã khai
+revoke select on transactions, budgets, sleep_logs, journal_entries from slos_agent; -- không thấy thu chi, giấc ngủ, nhật ký
 grant insert on ai_proposals, ai_decisions, ai_memory, chat_messages to slos_agent;
 
 do $$ declare t text; begin
@@ -1008,6 +1016,7 @@ do $$ declare t text; begin
     execute format('create policy own_rows on %I using (user_id = app_user_id()) with check (user_id = app_user_id())', t);
   end loop;
 end $$;
+create policy no_private on chat_messages as restrictive for select to slos_agent using (not is_private); -- lượt có số liệu riêng
 alter table users enable row level security;               -- không force: hai hàm đăng nhập bên dưới chạy bằng quyền chủ bảng
 create policy own_account on users using (id = app_user_id()) with check (id = app_user_id());
 

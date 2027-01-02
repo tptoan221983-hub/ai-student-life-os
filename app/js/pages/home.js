@@ -1,6 +1,6 @@
 import { html, Card, Btn, Icon, Chip, Empty, useState, useEffect, openModal, cx, Columns, go, Loading, IB } from "../ui.js";
 import { ready } from "../store.js";
-import { Page, hello, askAI } from "../shell.js";
+import { Page, hello, askAI, talkAI } from "../shell.js";
 import { CORE, titleOf, scriptOf, course, courses, tone, agenda, clock, fitLog, openTasks, week, gpaNow, semester, semesters, saveProfile, settings, saveSettings, notis, readNoti, chapters, events, list, dueCards, active, missed, spare } from "../data.js";
 import { today, nowMin, hm, dayName, dur, sum, num, relDay, cut, diffDays, dm } from "../util.js";
 import { KINDS, roomText } from "../logic/schedule.js";
@@ -61,7 +61,7 @@ export default function Home() {
     <div class="home"><div class="stack g24"><${WeekCard} /><${Setup} /><${Next} /><${Today} /><${Left} /></div>
     <div class="stack g24">
       <dl class="stats" style="margin:0"><div><dt>Dự kiến học hôm nay</dt><dd>${dur(sum(ss, (s) => s.end - s.start))}</dd></div><div><dt>Buổi đã xong tuần này</dt><dd>${w.done}/${w.total}</dd></div>${g?.sem.gpa4 == null && g?.cum.gpa4 != null ? html`<div><dt>GPA tích lũy</dt><dd>${num(g.cum.gpa4, 2)} <small><a href="#grades">học kỳ này chưa đủ điểm</a></small></dd></div>` : html`<div><dt>GPA học kỳ</dt><dd>${g?.sem.gpa4 != null ? html`${num(g.sem.gpa4, 2)} ${g.sem.missing.length > 0 && html`<small>thiếu điểm ${g.sem.missing.length} môn</small>`}` : html`<small><a href="#grades">${g ? "Chưa đủ điểm để tính" : "Chưa chọn quy chế"}</a></small>`}</dd></div>`}<div><dt>Môn đang học</dt><dd>${courses().length} ${dc > 0 && html`<small><a href="#cards">${dc} thẻ đến hạn</a></small>`}</dd></div><${GoalTiles} /></dl>
-      <${Card} title="Hỏi trợ lý AI"><div class="stack g8">${SUGGEST.map((q) => html`<button class="btn" style="justify-content:flex-start;white-space:normal;text-align:left;padding-block:8px" onClick=${() => askAI(q)}>${q}</button>`)}</div><//>
+      <${Card} title="Trợ lý"><div class="stack g8"><${Btn} kind="pri" icon="mic" style="justify-self:start" onClick=${talkAI}>Nói điều cần làm<//><p class="sm ink2">Ví dụ: “Nhắc tôi nộp bài lúc 8h tối mai”, “Mai tôi bận từ 14h đến 17h”. App làm ngay, có nút Hoàn tác.</p>${SUGGEST.map((q) => html`<button class="btn" style="justify-content:flex-start;white-space:normal;text-align:left;padding-block:8px" onClick=${() => askAI(q)}>${q}</button>`)}</div><//>
       <${Card} title="Deadline sắp đến" actions=${html`<a class="btn sm" href="#tasks">Tất cả ${o.length}</a>`}>${soon.length ? html`<ul class="lst">${soon.map((k) => html`<${TaskRow} t=${k} key=${k.id} />`)}</ul>` : html`<p class="ink2">Không có deadline nào sắp tới.</p>`}<//>
       ${(w.total > 0 || w.realMin > 0) && html`<${Card} title="Giờ học trong tuần"><${Columns} legend=${["Kế hoạch", "Đã học"]} fmt=${dur} rows=${w.days.map((d) => ({ x: relDay(d.date, "0000-01-01").split(" ")[0], on: d.date === t, plan: d.plan, real: d.real }))} /><//>`}
       ${un.length > 0 && html`<${Card} title="Thông báo mới" actions=${html`<${Btn} sm onClick=${() => readNoti(notis().map((n) => n.key))}>Đánh dấu đã đọc<//>`}><ul class="lst">${un.map((n) => html`<li><div class="tt"><a class="link" href=${"#" + (n.to || "notices")} onClick=${() => readNoti([n.key])}>${n.title}</a>${n.body && html`<span class="sm mut">${n.body}</span>`}</div></li>`)}</ul><//>`}

@@ -103,7 +103,7 @@ export function Topic({ args: [cid, tid] }) {
   if (!ready(...CORE)) return html`<${Page} title="Chủ đề" back="courses"><${Loading} /><//>`;
   const c = course(cid), x = maps().topics.get(tid); if (!c || !x) return html`<${Page} title="Không tìm thấy chủ đề" back="courses"><p>Chủ đề này đã bị xóa.</p><//>`;
   const { t, h } = x, all = chapters(cid).flatMap((k) => k.topics), i = all.findIndex((k) => k.id === tid), nx = all[i + 1], decks = list("flashcards").filter((d) => d.topicId === tid);
-  const cards = async () => { setBusy("cards"); ctl.current = new AbortController(); try { toast(`Đã tạo ${await genCards(c, t, 10, ctl.current.signal)} thẻ`, { action: "Xem", run: () => go(`course-${cid}-cards`) }); } catch (e) { toast(aiError(e), { err: true }); } setBusy(""); };
+  const cards = async () => { setBusy("cards"); ctl.current = new AbortController(); try { toast(`Đã tạo ${(await genCards(c, t, 10, ctl.current.signal)).n} thẻ`, { action: "Xem", run: () => go(`course-${cid}-cards`) }); } catch (e) { toast(aiError(e), { err: true }); } setBusy(""); };
   return html`<${Page} title=${t.title} back=${`course-${cid}`}><div class="row wrap" style="margin-bottom:16px"><span class="ink2">${c.name}, chương ${h.no}: ${h.title}</span><span class="grow"></span><span class="row sm"><${StBtn} c=${c} t=${t} />${ST[progress(cid).t?.[tid]?.st || 0][0]}</span></div>
     ${t.src.length > 0 && html`<div class="srcs" style="margin-bottom:16px">${t.src.map((s) => html`<${Src} s=${s} />`)}</div>`}
     <div class="learn"><div class="stack"><${Card} title="Bài giảng"><${Lesson} c=${c} h=${h} t=${t} /><//><${Card} title="Ghi chú của chủ đề"><${Notes} c=${c} topicId=${tid} /><//></div>

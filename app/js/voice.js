@@ -55,6 +55,9 @@ export function Listen({ id, text, sm, bare }) {
 // Trên Safari, Firefox và điện thoại, trang claude.ai tự vẽ nút loa và chỉ phát tiếng khi người dùng bấm nút đó. el: chỗ chừa cho nút. Trả về hàm dọn, hoặc null khi ở đây không có nút riêng.
 export async function soundSlot(el, onSound) { await start(); if (!C?.soundButton || !(await C.soundButton(el).catch(() => false))) return null; const un = C.onSound?.(onSound); return () => { un?.(); C?.soundButton?.(null).catch(() => {}); }; }
 
+// Chừa chỗ cho nút loa đó. on(bật hay tắt tiếng), own(nền tảng đang giữ nút loa hay không).
+export function Slot({ on, own = () => {} }) { const r = useRef(), [has, setHas] = useState(false); useEffect(() => { let un = null, live = true, got = false; soundSlot(r.current, (e) => { got = true; own(true); if (live) on(e.on); }).then((f) => { if (!live) return f?.(); un = f; setHas(!!f); if (f && !got) { own(true); on(false); } }); return () => { live = false; own(false); un?.(); }; }, []); return html`<span ref=${r} class="slot" style=${has ? "width:40px" : ""}></span>`; }
+
 // ---- Nói thay gõ ----
 const dead = new Set(); let ear = null, owner = null; const openEar = () => (ear ||= inClaude() ? use("dictation") : Promise.resolve(browserEar())); // dead: thứ tiếng mà ở đây không nhận giọng nói. owner: ô đang nghe
 const NAME = { vi: "tiếng Việt", en: "tiếng Anh" }, WHY = { not_granted: "Micro đang bị chặn. Cho phép micro cho trang này rồi thử lại, hoặc gõ như bình thường.", no_mic: "Không thấy micro nào trên máy này.", rate_limited: "Nhận giọng nói đang quá tải. Thử lại sau ít phút.", upstream_error: "Nhận giọng nói bị gián đoạn. Bấm micro để nói lại.", no_gesture: "Bấm lại nút micro để nói.", time_limit: "Đã nghe quá lâu nên micro tự tắt. Bấm micro để nói tiếp." };

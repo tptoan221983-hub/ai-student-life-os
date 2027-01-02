@@ -66,7 +66,7 @@ function days(q, t) {
   return { list: [...new Set(out)], mixed, rest };
 }
 
-const P = "(?:\\s*(p(?:sang|trua|chieu|toi|dem)))?", CLOCK = `(\\d{1,2})\\s*(?:h|g|gio|:)\\s*(\\d{2}(?!\\d)|ruoi)?(?:\\s*phut)?${P}`;
+const P = "(?:\\s*(p(?:sang|trua|chieu|toi|dem)))?", CLOCK = `(\\d{1,2})\\s*(?:gio|h|g|:)\\s*(\\d{2}(?!\\d)|ruoi)?(?:\\s*phut)?${P}`;
 const pm = (h, k) => (h >= 12 ? h : k === "pchieu" ? h + 12 : k === "ptoi" ? (h >= 4 ? h + 12 : h) : k === "pdem" ? (h >= 7 ? h + 12 : h) : k === "ptrua" ? (h <= 3 ? h + 12 : h) : h);
 const min = (h, m) => Math.min(1439, h * 60 + (m === "ruoi" ? 30 : +(m || 0)));
 
@@ -105,3 +105,33 @@ export function parseBusy(text, t) {
   return { intent: rest && !busy && whole ? "rest" : "busy", items, whole, part: tm.part || null, unsure: tm.open ? "end" : whole && /dot xuat|co viec/.test(q) ? "day" : false };
 }
 export const parts = PART;
+
+// Một thời điểm nói gọn: "thứ 6", "10/1 lúc 5h chiều", "8h tối mai". Trả { date, time }, chưa nói giờ thì time trống.
+// Còn chữ nào chưa hiểu, có từ hai ngày trở lên, hoặc chỉ nói buổi mà không nói giờ thì trả null để nơi gọi hỏi cách khác.
+// bare: nhận cả câu chỉ có giờ ("8h tối"), khi đó date trống.
+const FILL = /\b(?:luc|vao|ngay|truoc|den|het|cuoi|toi|nay|la|han|nop|tuan sau|tuan nay)\b/g;
+export function readWhen(text, t, bare) {
+  const q = plain(text); if (!q) return null;
+  const { list, mixed, rest } = days(q, t); if (mixed || list.length > 1 || (!list.length && !bare)) return null;
+  const r = rest.replace(/\b(?:truoc|den)\b/g, " "), tm = times(r); if (tm.wins.length > 1 || (tm.wins.length && !tm.open)) return null;
+  const left = r.replace(new RegExp(CLOCK, "g"), " ").replace(/p(?:sang|trua|chieu|toi|dem)/g, " ").replace(FILL, " ").replace(/[\s,.;:!-]+/g, "");
+  return left || (!list.length && !tm.wins.length) ? null : { date: list[0] || "", time: /\b12\s*(?:gio|h|g)\s*pdem/.test(r) ? "23:59" : tm.wins.length ? `${String(Math.floor(tm.wins[0][0] / 60)).padStart(2, "0")}:${String(tm.wins[0][0] % 60).padStart(2, "0")}` : "" };
+}
+
+// ---- Số đọc bằng chữ ----
+// Nhận giọng nói có nơi trả về "tám giờ", "năm mươi nghìn". Chỉ đổi ra chữ số khi đứng trước đơn vị, hoặc sau chữ như ngày, tháng, chương.
+// "Thứ hai", "gọi cho ba", "năm nay" giữ nguyên. Chữ không dấu thì không đoán.
+const ONE = { một: 1, mốt: 1, hai: 2, ba: 3, bốn: 4, tư: 4, năm: 5, lăm: 5, nhăm: 5, sáu: 6, bảy: 7, bẩy: 7, tám: 8, chín: 9 }, set = (s) => new Set(s.split(" "));
+const UNIT = set("giờ tiếng phút nghìn ngàn triệu đồng câu thẻ ngày tuần buổi điểm phẩy"), MASS = set("kg ký kí cân ki"), LEAD = set("ngày mùng mồng tháng chương câu bài phẩy triệu"), NOT = set("mai kia mốt hôm nay này sau tới trước thứ"), AFTER = set("phút sáng trưa chiều tối đêm khuya");
+// Cách đọc một số dưới 1000. Sai cách thì trả null.
+const worth = (q) => { let i = 0, v = 0; const d = (k) => (Object.hasOwn(ONE, q[k] ?? "") ? ONE[q[k]] : null); if (q[1] === "trăm" && d(0)) { v = d(0) * 100; i = 2; } if (q[i] === "mười") { v += 10; i++; } else if (q[i + 1] === "mươi" && d(i) > 1) { v += d(i) * 10; i += 2; } else if (q.length - i === 2 && d(i) > 1 && ["mốt", "lăm", "nhăm"].includes(q[i + 1])) return v + d(i) * 10 + d(i + 1); if (d(i) != null) v += d(i++); return i === q.length && i ? v : null; };
+export function digits(s) {
+  const W = String(s || "").split(" "), low = W.map((w) => w.toLowerCase().replace(/[.,;:!?]+$/, "")), num = (k) => Object.hasOwn(ONE, low[k] ?? "") || ["mười", "mươi", "trăm"].includes(low[k]), end = (k) => /[.,;:!?]$/.test(W[k] || "");
+  for (let j = W.length; j > 0; j--) {
+    if (!num(j - 1) || (num(j) && !end(j - 1))) continue; let i = j - 1; while (i > 0 && num(i - 1) && !end(i - 1)) i--; const q = low.slice(i, j), nx = end(j - 1) ? "" : low[j] || "", pv = low[i - 1] || "", dad = q.length === 1 && q[0] === "ba";
+    const unit = nx && ((UNIT.has(nx) && !(["ngày", "tuần"].includes(nx) && NOT.has(low[j + 1]))) || (MASS.has(nx) && q.length > 1) || (["đến", "tới"].includes(nx) && /^\d/.test(low[j + 1] || ""))), lead = (LEAD.has(pv) && !(dad && nx === "mẹ")) || (pv === "giờ" && (q.length > 1 || !nx || AFTER.has(nx)));
+    if (unit || lead) for (let k = 0; k < q.length; k++) { const v = worth(q.slice(k)); if (v == null) continue; const tail = (W[j - 1].match(/[.,;:!?]+$/) || [""])[0]; W.splice(i + k, q.length - k, v + tail); low.splice(i + k, q.length - k, String(v)); break; }
+    j = i + 1;
+  }
+  return W.join(" ").replace(/\b[Nn]ửa (?:tiếng|giờ)(?![\p{L}])/gu, "30 phút").replace(/(\d) phẩy (\d)/g, "$1,$2");
+}

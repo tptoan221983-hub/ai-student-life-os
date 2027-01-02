@@ -1,6 +1,6 @@
 # AI Student Life OS
 
-App quản lý việc học cho sinh viên: đọc đề cương và giáo trình, xếp thành buổi học theo giờ rảnh, chỉ rõ học trang nào, làm bài nào, và dời lịch khi bận. App đọc câu hỏi thành tiếng để sinh viên trả lời miệng rồi chấm, và xếp lịch tập thể dục theo số đo và giờ rảnh.
+App quản lý việc học cho sinh viên: đọc đề cương và giáo trình, xếp thành buổi học theo giờ rảnh, chỉ rõ học trang nào, làm bài nào, và dời lịch khi bận. App đọc câu hỏi thành tiếng để sinh viên trả lời miệng rồi chấm, và xếp lịch tập thể dục theo số đo và giờ rảnh. Trợ lý nghe hoặc đọc yêu cầu rồi làm ngay trong app.
 
 Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 
@@ -19,6 +19,20 @@ Dùng ngay: https://tptoan221983-hub.github.io/ai-student-life-os/
 | Mất mạng | Vẫn mở được | Không |
 
 Thời khóa biểu, kế hoạch học, dời lịch, GPA, flashcard, deadline, lịch tập thể dục, chi tiêu, thống kê chạy giống nhau ở cả hai nơi và không cần AI.
+
+## Trợ lý
+
+Nói hoặc gõ điều cần làm, trợ lý làm luôn trong app. Nút micro nằm ở góc phải các trang, trên điện thoại là mục **Trợ lý** ở thanh dưới. Nói xong ngừng khoảng hai giây thì app tự gửi. Muốn gõ thì bấm **Hỏi AI** ở thanh trên.
+
+- **Làm được:** thêm, sửa, xong, xóa việc; đặt nhắc; thêm và dời lịch; báo bận; ghi ngày thi; xếp, dời, bỏ buổi học; lập lại lịch; thêm môn và chủ đề; ghi điểm và mục tiêu; bật đồng hồ; tạo đề, thẻ nhớ, bài giảng; bắt đầu vấn đáp; ghi chi tiêu, giấc ngủ, số đo, buổi tập, nhật ký; mở trang và đổi cài đặt. Bấm **Ví dụ** để xem câu mẫu.
+- **Nhiều việc một lúc:** nói trong một câu, app làm lần lượt và báo từng việc.
+- **Luôn hỏi trước:** xóa, đổi hạn nộp đã có, đổi lịch thi, sửa lịch trên trường, rút môn, và áp dụng lịch tự học mới. App hiện bản so sánh và chờ bấm nút, hoặc chờ câu "đồng ý" hay "thôi". Xóa cả một môn thì phải gõ XÓA.
+- **Hoàn tác:** mỗi việc vừa làm có nút Hoàn tác, hoặc nói "hoàn tác". Chỉ hoàn tác được trong lần mở app đó.
+- **Không báo khống:** câu "Đã..." do app viết sau khi kho lưu xong. Việc chưa làm được thì app ghi lý do.
+- **Không có AI vẫn dùng được:** câu quen thuộc app tự hiểu, không tốn lượt Claude. Câu khác tốn một lượt.
+- **Riêng tư:** câu gửi cho Claude đi kèm lịch, việc, tiến độ và điểm. Thu chi, giấc ngủ, số đo cơ thể và nhật ký đã lưu không gửi đi.
+
+Lời nhắc chỉ hiện khi app đang mở. Muốn điện thoại tự nhắc thì gửi lịch sang Google Calendar.
 
 ## Nhập ngày giờ và lịch thi
 
@@ -121,7 +135,9 @@ Tạo khóa ở https://platform.claude.com, đặt mức chi tối đa, rồi d
 | `app/js/device.js` | Kho trên thiết bị (IndexedDB) cho bản chạy ngoài Claude |
 | `app/js/key.js` | Gọi Claude API bằng khóa của người dùng |
 | `app/js/pwa.js`, `app/sw.js` | Cài lên màn hình chính, mở khi mất mạng, báo bản mới |
-| `app/js/agents.js` | Tám agent và mọi lời gọi Claude |
+| `app/js/agents.js` | Chín agent và mọi lời gọi Claude |
+| `app/js/act.js`, `app/js/logic/command.js` | Trợ lý: danh mục 57 lệnh, kiểm tra từng trường, tìm mục theo tên hoặc mã, chạy, hỏi lại và hoàn tác. Claude chỉ viết lệnh, app kiểm rồi mới chạy |
+| `app/js/pages/assistant.js` | Khung trợ lý: nói, gõ, kết quả, điều đang chờ trả lời, việc chạy nền |
 | `app/js/chat.js` | Lưu và cuộn các cuộc trò chuyện với Tutor và trợ lý |
 | `app/js/connect.js` | Đọc Google Drive và Gmail qua kết nối của tài khoản Claude |
 | `app/js/pages/check.js`, `app/check/` | Trang tự kiểm tra (Tùy chỉnh, Tự kiểm tra) và tài liệu ví dụ của nó |
@@ -152,7 +168,7 @@ Sau mỗi lần sửa trong `app/`, chạy `npm run sw` rồi mới đẩy lên.
 
 ```bash
 npm install
-npm test          # tính toán, xếp lịch học, xếp bài thể dục, vấn đáp, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
+npm test          # tính toán, xếp lịch học, xếp bài thể dục, vấn đáp, lệnh của trợ lý, lớp kho, câu trả lời AI khó, thẻ giao diện đóng đủ, danh sách tệp ngoại tuyến
 npm run test:sql  # schema.sql trên PostgreSQL nhúng
 ```
 
@@ -173,6 +189,7 @@ python3 test/e2e9.py    # có nên học cải thiện: nhận xét, chọn môn
 python3 test/e2e10.py   # gõ ngày giờ kiểu Việt Nam, bảng chọn, lịch thi giữa kỳ trong form môn học, tốc độ mở app
 python3 test/e2e11.py   # thể dục: nhập thông số, sàng lọc, tập theo hướng dẫn, dời buổi, số đo, kho bài, dữ liệu hỏng, điện thoại
 python3 test/e2e12.py   # vấn đáp: giọng đọc, micro, chấm, hỏi thêm, AI lỗi, lưu hỏng, tiếng Anh, điện thoại
+python3 test/e2e13.py   # trợ lý: mọi lệnh và hoàn tác, việc phải hỏi trước, lệnh sai, nói và nghe, việc chạy nền, không có AI, điện thoại
 ```
 
 Kiểm thử trên nhân của Safari (WebKitGTK), chạy trên Linux:

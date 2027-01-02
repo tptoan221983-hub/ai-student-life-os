@@ -1,4 +1,4 @@
-// Khung trang: thanh bên, thanh trên, thanh dưới trên điện thoại, trợ lý AI dạng ngăn kéo.
+// Khung trang: thanh bên, thanh trên, thanh dưới trên điện thoại.
 import { html, useStore, Icon, IB, Btn, useState, useEffect, go, openModal, Dialog, toast, ask, fail } from "./ui.js";
 import { S, retryFailed, dropFailed, exitDemo, stuck, cutOff, reconnect, reach, takeLeft, dropLeft } from "./store.js";
 import { notis, openTasks, profile } from "./data.js";
@@ -9,9 +9,10 @@ const GROUP = { course: "courses", topic: "courses", cards: "courses", sheet: "c
 export const route = () => { const [name, ...args] = (location.hash.slice(1) || "home").split("-"); return { name, args }; };
 export const useRoute = () => { const [r, set] = useState(route()); useEffect(() => { const f = () => { set(route()); scrollTo(0, 0); }; addEventListener("hashchange", f); return () => removeEventListener("hashchange", f); }, []); return r; };
 
-let openAI = () => {};
-export const setAssistantOpener = (f) => (openAI = f);
-export const askAI = (text) => openAI(text || "");
+// Mở khung trợ lý để gõ, hoặc bật micro để nói. Trợ lý tự đăng ký hai việc này khi app chạy.
+let openAI = () => {}, talk = () => {};
+export const setAssistantOpener = (f) => (openAI = f), setTalker = (f) => (talk = f);
+export const askAI = (text) => openAI(text || ""), talkAI = () => talk();
 
 export const Logo = () => html`<svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="var(--pri)"/><path d="M8 9.5h5.2c1.6 0 2.8 1.2 2.8 2.7v11c0-1.2-1.1-2-2.5-2H8z" fill="var(--pri-ink)"/><path d="M24 9.5h-5.2c-1.6 0-2.8 1.2-2.8 2.7v11c0-1.2 1.1-2 2.5-2H24z" fill="var(--pri-ink)" opacity=".62"/><circle cx="23" cy="8.5" r="3.6" fill="var(--lemon-l)" stroke="var(--pri)" stroke-width="1.6"/></svg>`;
 
@@ -53,8 +54,8 @@ export function Side({ r }) {
 }
 function More({ close }) { return html`<${Dialog} title="Tất cả mục" close=${close}><div class="body"><div class="mid nav">${[...NAV.slice(4), ["exams", "calendar-x", "Lịch thi"], ["cards", "layers", "Flashcard"], ["notices", "bell", "Thông báo"], ["prefs", "settings", "Tùy chỉnh"]].map(([k, i, t]) => html`<a href=${"#" + k} onClick=${() => close()}><${Icon} n=${i} />${t}</a>`)}</div></div><//>`; }
 export function TabBar({ r }) {
-  const on = GROUP[r.name] || r.name;
-  return html`<nav class="tabbar" aria-label="Chính">${NAV.slice(0, 4).map(([k, i, t]) => html`<a key=${k} href=${"#" + k} aria-current=${on === k ? "page" : undefined}><${Icon} n=${i} />${{ timetable: "Lịch", plan: "Kế hoạch", courses: "Môn học" }[k] || t}</a>`)}<button onClick=${() => openModal(More)} aria-current=${NAV.slice(4).some((x) => x[0] === on) ? "page" : undefined}><${Icon} n="menu" />Thêm</button></nav>`;
+  const on = GROUP[r.name] || r.name, tab = ([k, i, t]) => html`<a key=${k} href=${"#" + k} aria-current=${on === k ? "page" : undefined}><${Icon} n=${i} />${{ timetable: "Lịch", plan: "Kế hoạch", courses: "Môn học" }[k] || t}</a>`;
+  return html`<nav class="tabbar" aria-label="Chính">${NAV.slice(0, 3).map(tab)}<button type="button" class="mic" aria-label="Nói với trợ lý" onClick=${talkAI}><span><${Icon} n="mic" /></span>Trợ lý</button>${tab(NAV[3])}<button onClick=${() => openModal(More)} aria-current=${NAV.slice(4).some((x) => x[0] === on) ? "page" : undefined}><${Icon} n="menu" />Thêm</button></nav>`;
 }
 export function Page({ title, back, actions, children }) {
   useStore(); const un = notis().filter((n) => !n.read).length;

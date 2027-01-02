@@ -66,7 +66,8 @@ if part("tien"): # tiền viết kiểu Việt Nam
 
 if part("khongai"): # không gọi được AI: câu báo bận trong khung trợ lý vẫn dẫn tới lịch mới
     a = App(); p, w = a.p, a.w; p.evaluate("window.__mock.noAI = true"); a.nav("home")
-    for q, want in [("Tối nay tôi bận từ 19:00 đến 21:00", "Xem lịch mới"), ("Tôi chưa hoàn thành bài tập hôm qua", "Xem lịch mới"), ("Ngày mai tôi muốn nghỉ học", "Xem lịch mới")]:
-        p.get_by_label("Hỏi AI").first.click(); w(500); p.locator(".drawer textarea").fill(q); p.keyboard.press("Enter"); w(900); b = p.locator(".drawer .msg").last.inner_text(); t(f"“{q}” có nút xem lịch mới", want in b, b); p.locator(".drawer .msg").last.locator("button", has_text=want).click(); w(600); x = p.inner_text("dialog"); t(f"“{q}” mở lịch mới, chưa áp dụng", "Áp dụng lịch mới" in x or "Đánh dấu bận" in x or "Lưu giờ bận" in x or "nghỉ" in x.lower(), x[:300]); p.locator("dialog").last.get_by_label("Đóng").click(); w(300); p.locator(".drawer").get_by_label("Đóng").click(); w(300)
+    for q in ("Tối nay tôi bận từ 19:00 đến 21:00", "Ngày mai tôi muốn nghỉ học"):
+        p.get_by_label("Hỏi AI").first.click(); w(500); n = len(a.rows("timetables")); p.locator(".drawer textarea").fill(q); p.keyboard.press("Enter"); w(900); b = p.locator(".drawer .msg").last.inner_text(); t(f"“{q}” hiện lịch mới, chưa áp dụng", "buổi tự học bị trùng?" in b and "Áp dụng lịch mới" in b and len(a.rows("timetables")) == n, b); p.locator(".qa button", has_text="Áp dụng lịch mới").click(); w(600); t(f"“{q}” bấm áp dụng thì ghi", len(a.rows("timetables")) == n + 1, p.inner_text(".drawer")[-300:]); p.locator(".drawer").get_by_label("Đóng").click(); w(300)
+    p.get_by_label("Hỏi AI").first.click(); w(500); p.locator(".drawer textarea").fill("Tôi chưa hoàn thành bài tập hôm qua"); p.keyboard.press("Enter"); w(900); b = p.locator(".drawer .msg").last.inner_text(); t("báo chưa xong việc hôm qua: xếp học bù hoặc nói rõ không có gì bỏ lỡ", "không có buổi học nào bị bỏ lỡ" in b or "Xếp học bù" in b, b)
     a.end()
 print(f"ĐẠT {ok}, SAI {len(bad)}", bad); print("Lỗi trong console:", errs[:5])

@@ -2,9 +2,9 @@
 import { html, render, useStore, useState, useEffect, useErrorBoundary, Whole, Toasts, Modals, toast, fail, Btn, Card, Icon, go } from "./ui.js";
 import { S, connect, ready, list, onStore, unsaved, bump, inClaude, exportAll, saveAs } from "./store.js";
 import { today, cut } from "./util.js";
-import { Side, TabBar, useRoute, setAssistantOpener } from "./shell.js";
+import { Side, TabBar, useRoute } from "./shell.js";
 import { tick, onNoti, pushNoti, settings, CORE } from "./data.js";
-import { Drawer } from "./pages/assistant.js";
+import { Assistant } from "./pages/assistant.js";
 import { Welcome } from "./start.js";
 import { applyMode, mode } from "./pages/prefs.js";
 import Prefs from "./pages/prefs.js";
@@ -40,13 +40,12 @@ function Guard({ children, name }) {
 }
 
 function App() {
-  useStore(); const r = useRoute(), [ai, setAi] = useState(null);
-  useEffect(() => { setAssistantOpener((text) => setAi({ text, k: Date.now() })); }, []);
+  useStore(); const r = useRoute();
   if (S.mode === "boot") return html`<div class="welcome"><h1>Hôm nay học gì, học ở trang nào, làm bài nào</h1><p class="ink2">${S.slow ? "Kết nối kho dữ liệu lâu hơn thường lệ. Vẫn đang thử, bạn chưa cần tải lại." : "Đang mở kho dữ liệu của bạn…"}</p><div class="sk" style="height:180px"></div><div class="sk" style="height:90px"></div></div>`;
   ready(...CORE); const fresh = ready("settings", "semesters", "courses", "profile"), empty = fresh && !settings().onboarded && !list("semesters").length && !list("courses").length;
   if (empty && S.mode !== "demo" && r.name !== "check") return html`<${Welcome} /><${Modals} /><${Toasts} />`;
   const P = PAGES[r.name] || Home;
-  return html`<div class="app"><${Side} r=${r} /><div class="main"><${Guard} key=${r.name + (["course"].includes(r.name) ? r.args[0] : r.args.join("-"))} name=${r.name}><${P} args=${r.args} name=${r.name} /><//></div></div><${TabBar} r=${r} />${ai && html`<${Drawer} key=${ai.k} first=${ai.text} close=${() => setAi(null)} />`}<${Running} r=${r} /><${FitBadge} r=${r} up=${TM.T.on} /><${Modals} /><${Toasts} />`;
+  return html`<div class="app"><${Side} r=${r} /><div class="main"><${Guard} key=${r.name + (["course"].includes(r.name) ? r.args[0] : r.args.join("-"))} name=${r.name}><${P} args=${r.args} name=${r.name} /><//></div></div><${TabBar} r=${r} /><${Assistant} key=${`${S.mode}:${S.uid || ""}`} r=${r} /><${Running} r=${r} /><${FitBadge} r=${r} up=${TM.T.on} /><${Modals} /><${Toasts} />`;
 }
 
 const el = document.getElementById("app"); el.textContent = ""; render(html`<${Guard} name="app"><${App} /><//>`, el);
@@ -54,7 +53,7 @@ if (mode() === "auto") { applyMode("auto"); new MutationObserver(() => mode() ==
 
 // Nhắc nhở: hiện trong app, và gửi thông báo hệ thống nếu đã cài app và cho phép.
 // Nhiều lời nhắc tới cùng lúc thì gộp thành một, để không che mất lỗi hay nút Hoàn tác đang hiện.
-const LOUD = ["class", "deadline", "exam", "study", "fit", "risk"]; let bag = [], ring = 0;
+const LOUD = ["remind", "class", "deadline", "exam", "study", "fit", "risk"]; let bag = [], ring = 0;
 const group = (xs) => (xs.length < 2 ? xs[0] : { title: `${xs.length} nhắc nhở mới`, body: xs.slice(0, 3).map((x) => x.title).join("; ") + (xs.length > 3 ? "…" : ""), to: "notices", key: "gop" });
 onNoti.add((n) => { bag.push(n); ring ||= setTimeout(() => {
   const all = bag.sort((a, b) => LOUD.indexOf(a.type) - LOUD.indexOf(b.type)), xs = all.filter((x) => LOUD.includes(x.type)), x = group(xs); bag = []; ring = 0;

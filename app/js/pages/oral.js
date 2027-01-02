@@ -28,6 +28,25 @@ function VoiceBox({ lang }) {
     <div class="ovc"><${Icon} n="mic" /><span class="ink2">${!m.known ? "Đang tìm micro…" : m.can ? (C ? "Micro dùng được. Lần đầu bấm, Claude hỏi bạn có cho phép không." : "Micro dùng được. Trình duyệt gửi lời bạn nói tới máy chủ của hãng để đổi ra chữ.") : deaf(lang)}</span></div></div><//>`;
 }
 
+// ---- Vào buổi hỏi: dùng chung cho trang này và cho trợ lý ----
+function runCards(cards, { n, lang, level, ai, title }) {
+  const ids = new Set(cards.map((k) => k.deck.courseId)), c = ids.size === 1 ? course([...ids][0]) : null, name = title || (c ? `Thẻ nhớ ${c.name}` : "Thẻ nhớ đến hạn"), xs = shuffle(cards).slice(0, n);
+  startOral({ id: uid(), src: "cards", lang, level, ai, courseId: ids.size === 1 ? [...ids][0] : null, title: name }, xs.map((k) => ({ id: uid(), q: k.q, key: [cut(k.a, 200)], ans: k.a, hint: "", topicId: k.deck.topicId || null, src: k.src || null, card: k.id, deck: k.deck.id }))); return { title: name, n: xs.length };
+}
+async function runAsk({ c, title, topics, n, lang, level, signal }) {
+  const old = past().filter((x) => (c ? x.courseId === c.id && x.src !== "cards" : x.title === title)).slice(0, 4), avoid = (await Promise.all(old.map((x) => load("oral_answers", x.id).catch(() => null)))).flatMap((x) => x?.items?.map((i) => i.q) || []);
+  const items = await oralAsk({ course: c, topics, title, n, level, lang, avoid, signal }); startOral({ id: uid(), src: c ? "course" : "free", lang, level, ai: true, courseId: c?.id || null, title }, items); return { title, n: items.length };
+}
+// Phần để hỏi khi không nói rõ: phần đã học, chỗ hay sai trước; chưa học gì thì từ đầu môn.
+const autoTopics = (cid, n) => { const P = progress(cid), k = chapters(cid).flatMap((h) => h.topics || []).filter((t) => (P.t?.[t.id]?.st || 0) >= 1).length; return pickTopics(chapters(cid).filter((h) => h.topics?.length), P, k ? Math.min(n, k) : n); };
+// Trợ lý gọi. Trả về { title, n }, { kept } khi sinh viên giữ buổi đang dở, hoặc { err } nói rõ thiếu gì.
+export async function begin({ courseId, topicIds = [], cards, title = "", n = 5, level = 2, lang = "vi", signal }) {
+  const c = course(courseId), due = cards ? dueCards(c?.id) : []; if (cards && !due.length) return { err: "không có thẻ nhớ nào đến hạn" }; if (!cards && !c && title.trim().length < 2) return { err: "cần biết hỏi môn nào hoặc chủ đề gì" };
+  if (!cards && !(await aiReady().catch(() => false))) throw { code: "no_ai" }; if (!(await clearWay())) return { kept: true };
+  if (cards) return runCards(due, { n, lang, level, ai: await aiReady().catch(() => false) }); const T = maps().topics, ts = topicIds.map((t) => T.get(t)?.t).filter(Boolean);
+  return runAsk({ c, title: title || (ts.length === 1 ? ts[0].title : c.name), topics: c ? (ts.length ? ts : autoTopics(c.id, n)) : [], n, lang, level, signal });
+}
+
 // ---- Chọn phần để hỏi ----
 function Setup({ cid: c0, tid }) {
   const S0 = useRef(kept()).current, cs = courses(), [src, setSrc] = useState(c0 ? "course" : S0.src === "free" || (S0.src === "cards" && list("flashcards").length) ? S0.src : cs.length ? "course" : "free"), [cid, setCid] = useState(c0 && course(c0) ? c0 : cs.some((c) => c.id === S0.cid) ? S0.cid : cs[0]?.id || ""), [sc, setSc] = useState(tid && maps().topics.has(tid) ? "t:" + tid : "auto"), [deck, setDeck] = useState("due"), [free, setFree] = useState(""), [langs, setLangs] = useState(S0.langs || {}), lang = langs[src] || "vi", [n, setN] = useState(S0.n || 5), [lv, setLv] = useState(S0.lv || 2), [aiMark, setAiMark] = useState(true), [ai, setAi] = useState(null), [busy, setBusy] = useState(false), [err, setErr] = useState(""), [, f] = useState(0), ctl = useRef();
@@ -38,17 +57,13 @@ function Setup({ cid: c0, tid }) {
   const plan = () => {
     const k = sc.slice(2); if (src === "free") return { title: cut(free, 160), topics: [] }; if (!all.length) return { title: c.name, topics: [] };
     const t = sc.startsWith("t:") && all.find((x) => x.id === k), h = sc.startsWith("h:") && hs.find((x) => x.id === k); if (t) return { title: t.title, topics: [t] }; if (h) return { title: `${c.name}, chương ${h.no}`, topics: shuffle(h.topics).slice(0, n) };
-    return { title: c.name, topics: sc === "all" ? shuffle(all).slice(0, n) : pickTopics(hs, { t: P }, learned.length ? Math.min(n, learned.length) : n) };
+    return { title: c.name, topics: sc === "all" ? shuffle(all).slice(0, n) : autoTopics(c.id, n) };
   };
   const run = async () => {
     prime(); hush(); setErr(""); if (!(await clearWay())) return; keep({ src, cid, langs, n, lv });
-    if (src === "cards") { const mark = aiMark && (await aiReady().catch(() => false)), cn = new Set(cards.map((k) => k.deck.courseId)); return startOral({ id: uid(), src, lang, level: lv, ai: !!mark, courseId: cn.size === 1 ? [...cn][0] : null, title: dk.startsWith("d:") ? cut(cards[0].deck.title, 90) : cn.size === 1 && course([...cn][0]) ? `Thẻ nhớ ${course([...cn][0]).name}` : "Thẻ nhớ đến hạn" }, shuffle(cards).slice(0, n).map((k) => ({ id: uid(), q: k.q, key: [cut(k.a, 200)], ans: k.a, hint: "", topicId: k.deck.topicId || null, src: k.src || null, card: k.id, deck: k.deck.id }))); }
-    setBusy(true); const a = (ctl.current = new AbortController()), p = plan(), co = src === "course" ? c : null;
-    try {
-      const old = past().filter((x) => (co ? x.courseId === co.id && x.src !== "cards" : x.title === p.title)).slice(0, 4), avoid = (await Promise.all(old.map((x) => load("oral_answers", x.id).catch(() => null)))).flatMap((x) => x?.items?.map((i) => i.q) || []);
-      const items = await oralAsk({ course: co, topics: p.topics, title: p.title, n, level: lv, lang, avoid, signal: a.signal }); if (items.length < n) toast(`AI soạn được ${items.length}/${n} câu.`);
-      startOral({ id: uid(), src, lang, level: lv, ai: true, courseId: co?.id || null, title: p.title }, items);
-    } catch (e) { if (ctl.current === a && e?.code !== "cancelled") setErr(aiError(e)); } setBusy(false);
+    if (src === "cards") return runCards(cards, { n, lang, level: lv, ai: aiMark && (await aiReady().catch(() => false)), title: dk.startsWith("d:") ? cut(cards[0].deck.title, 90) : "" });
+    setBusy(true); const a = (ctl.current = new AbortController()), p = plan();
+    try { const r = await runAsk({ c: src === "course" ? c : null, ...p, n, lang, level: lv, signal: a.signal }); if (r.n < n) toast(`AI soạn được ${r.n}/${n} câu.`); } catch (e) { if (ctl.current === a && e?.code !== "cancelled") setErr(aiError(e)); } setBusy(false);
   };
   return html`<div class="learn"><div class="stack">${open && html`<div class="banner blue" style="margin:0"><${Icon} n="mic" /><span class="grow">Đang hỏi dở <b>${open.title}</b>, câu ${open.i + 1}/${open.items.length}.</span><${Btn} sm onClick=${async () => { if (await ask({ title: "Bỏ buổi đang dở?", body: "Các câu đã trả lời của buổi này sẽ không được lưu.", ok: "Bỏ buổi này", danger: true })) dropRun(); }}>Bỏ<//><a class="btn sm pri" href="#oral-go">Hỏi tiếp</a></div>`}
     <${Card} title="Buổi hỏi mới"><div class="stack">

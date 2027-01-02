@@ -37,6 +37,17 @@ export function tex(s) {
   return o.replace(/\s+([,;.])/g, "$1").replace(/\s+/g, " ").trim();
 }
 
+// Câu trả lời ngắn của trợ lý có giờ, ngày, số tiền viết tắt. Viết ra thành lời để máy không đọc "8/1" thành "tám trên một".
+const SPAN = { T2: "thứ Hai", T3: "thứ Ba", T4: "thứ Tư", T5: "thứ Năm", T6: "thứ Sáu", T7: "thứ Bảy", CN: "Chủ Nhật" }, gio = (h, m) => `${+h} giờ${+m ? ` ${m}` : ""}`;
+const dong = (s) => { const n = +s.replace(/\./g, ""), t = Math.floor(n / 1e6), k = Math.floor((n % 1e6) / 1e3), r = n % 1e3; return `${[t && `${t} triệu`, k && `${k} nghìn`, r || (n ? 0 : "0")].filter(Boolean).join(" ")} đồng`; };
+export const aloud = (s) => String(s || "")
+  .replace(/(\d{1,3}(?:\.\d{3})+|\d+)\s?đ(?![\p{L}])/gu, (_, n) => dong(n)).replace(/(\d)\s?%/g, "$1 phần trăm").replace(/(\d)\s?kg(?!\p{L})/gu, "$1 ki lô gam").replace(/(\d)\s?cm(?!\p{L})/gu, "$1 xen ti mét")
+  .replace(/\b(\d{1,2}):(\d\d)\b/g, (_, h, m) => gio(h, m)).replace(/\b(\d{1,3})h(\d\d)\b/g, (_, h, m) => gio(h, m)).replace(/(\d{1,2} giờ(?: \d\d)?)\s?[–-]\s?(?=\d{1,2} giờ)/g, "$1 đến ")
+  .replace(/(^|[\s(])(T[2-7]|CN)(?= \d{1,2}\/\d)/g, (_, a, d) => a + SPAN[d])
+  .replace(/(\d+[,.]\d+)\/(\d+)/g, "$1 trên $2").replace(/(\d+)\/(\d+)(?= (?:buổi|chủ đề|câu|tín chỉ|phút|việc|môn|thẻ|bài|giờ|điểm|đúng))/g, "$1 trên $2")
+  .replace(/(ngày )?\b(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?\b(?![/\d])/gi, (m, _, d, t, y) => (+d >= 1 && +d <= 31 && +t >= 1 && +t <= 12 ? `ngày ${+d} tháng ${+t}${y ? ` năm ${y}` : ""}` : m.replace("/", " trên ")))
+  .replace(/(\d)\s?–\s?(?=\d)/g, "$1 đến ").replace(/[“”"]/g, "").replace(/ – /g, ", ");
+
 export function plain(md) {
   return String(md || "")
     .replace(/```[\s\S]*?(```|$)/g, " ").replace(/\[\[[^\]]*\]\]/g, " ").replace(/!\[[^\]]*\]\([^)]*\)/g, " ").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/<[^>]+>/g, " ")
